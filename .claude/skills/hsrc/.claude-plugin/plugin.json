@@ -1,0 +1,9 @@
+{
+  "name": "hsrc",
+  "description": "A human-readable source layer for Python codebases: a controlled-language mirror of src/ in hsrc/, a Sphinx docs/ folder that goes parallel with it, and skills to design, implement, sync, lint and verify both.",
+  "version": "0.3.0",
+  "author": {
+    "name": "Sadık"
+  },
+  "keywords": ["documentation", "spec-driven", "python", "controlled-language", "sphinx", "diataxis"]
+}
