@@ -2,7 +2,7 @@
 
 The `/search`, `/download`, `/add` and `/papers` commands.
 
-- `/search` keeps its results as numbered candidates. `/download` uses these numbers.
+- `/search` keeps its results as numbered candidates. `/download` uses these numbers, or `all` for all candidates.
 - `/papers` shows each paper, its PDF status and the state of its documents.
 
 ## Module
@@ -85,12 +85,14 @@ The `/search`, `/download`, `/add` and `/papers` commands.
 | Name | Type | Description | Value |
 | --- | --- | --- | --- |
 | `ctx` | Context | Command context | - |
-| `args` | list[str] | Candidate numbers, separated by commas or spaces | - |
+| `args` | list[str] | `all`, or candidate numbers separated by commas or spaces | - |
 
 #### Instructions
 
 1. Get the candidates with `Store.list_candidates`. @GUARD(there are candidates, `UsageError`: run `/search` first).
-2. For each number:
+2. @GUARD(`args` has words, `UsageError`).
+3. If the words are only `all`, use the numbers of all candidates.
+4. For each number:
    1. @GUARD(the number is a candidate number, `UsageError`).
    2. If the paper is already in the project, show that and go to the next number.
    3. Add the paper with `paperworld.sources.resolve.add_arxiv` and the candidate metadata.

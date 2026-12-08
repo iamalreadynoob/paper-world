@@ -74,7 +74,8 @@ paperworld:rag-eval> /download 1,2,4
 
 `/query create` writes the 10 queries of `QUERIES.md`. `/search Q1` runs the
 first one on arXiv and shows numbered candidates. `/download` saves the PDF
-files of the candidates you pick.
+files of the candidates you pick. To save all candidates, type
+`/download all`.
 
 To get more queries, run `/query create` again, with an optional text.
 paperworld adds 10 new queries after the old ones, with no repeated query.

@@ -33,6 +33,7 @@ Prompt: `paperworld:<name>>`
 | `/query show` | Show all queries of `QUERIES.md` as a card: the text, the arXiv query, the criteria and the date when each query was added. |
 | `/search <Qn \| text> [--max N] [--category C] [--since YEAR]` | Search arXiv with a query from `QUERIES.md` (`Q3`) or a text. Shows numbered candidates. |
 | `/download <n,n,...>` | Download the candidates with these numbers into the project. |
+| `/download all` | Download all candidates of the last search into the project. |
 | `/add <ref> [--kind pdf\|arxiv\|doi\|url]` | Add a paper from a local PDF, an arXiv id or link, a DOI or a URL. Without `--kind`, paperworld detects the kind. |
 | `/add <pdf> --to <id>` | Attach a local PDF file to a paper with the status `needs-pdf`. |
 | `/papers` | Show the papers, their PDF status, and the state of their summary and evaluation (`-`, `ok`, `stale`, or the verdict). |

@@ -48,7 +48,7 @@ USAGE: dict[str, str] = {
     "idea": "/idea <text> | edit <request> | clear | show | questions | answer <n> <answer>",
     "query": "/query create [<text>] | show | edit <request> | clear   QUERIES.md",
     "search": "/search <Qn | text> [--max N] [--category C] [--since YEAR]",
-    "download": "/download <n,n,...>   download search candidates",
+    "download": "/download <n,n,...> | all   download search candidates",
     "add": "/add <ref> [--kind pdf|arxiv|doi|url] | /add <pdf> --to <id>",
     "papers": "/papers               list papers and their documents",
     "extract": "/extract <ids|all> [show] | <id> edit <request> | <id> clear   SUMMARY.md",

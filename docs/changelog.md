@@ -28,6 +28,7 @@ uses [Semantic Versioning](https://semver.org/).
 - `/query create` adds 10 new queries to an existing `QUERIES.md` and keeps the old ones. Each query has a `Date` column with the day when it was added.
 - `QUERIES.md` has the title `Queries` and the same `Metadata` section as `IDEA.md`.
 - `/query show` shows all queries of `QUERIES.md` as a card in the terminal.
+- `/download all` downloads all candidates of the last search.
 - `/actionable show` shows `ACTIONS.md` as a card in the terminal.
 - `ACTIONS.md` has the title `Actions`, the same `Metadata` section as `IDEA.md`, and the actions in the `Action Space` section.
 - `/extract <ids | all> show` shows paper summaries as cards in the terminal.

@@ -1,8 +1,8 @@
 """The ``/search``, ``/download``, ``/add`` and ``/papers`` commands.
 
 ``/search`` keeps its results as numbered candidates; ``/download`` uses
-these numbers. ``/papers`` shows each paper, its PDF status and the state of
-its documents.
+these numbers, or ``all`` for all candidates. ``/papers`` shows each paper,
+its PDF status and the state of its documents.
 """
 
 from __future__ import annotations
@@ -139,7 +139,7 @@ def search(ctx: Context, args: list[str]) -> None:
             ]
         )
     ctx.write(format_table(["#", "arXiv id", "Year", "Title"], rows))
-    ctx.write("* = in the project already. Download with /download 1,3,5")
+    ctx.write("* = in the project already. Download with /download 1,3,5 or /download all")
 
 
 def download(ctx: Context, args: list[str]) -> None:
@@ -147,7 +147,7 @@ def download(ctx: Context, args: list[str]) -> None:
 
     Args:
         ctx: Command context.
-        args: Candidate numbers, separated by commas or spaces.
+        args: ``all``, or candidate numbers separated by commas or spaces.
     """
     project = ctx.require_project()
     candidates = project.store.list_candidates()
@@ -155,7 +155,9 @@ def download(ctx: Context, args: list[str]) -> None:
         raise UsageError("No search results. Run /search first.")
     numbers = [part for part in re.split(r"[,\s]+", " ".join(args)) if part]
     if not numbers:
-        raise UsageError("Give candidate numbers: /download 1,3,5")
+        raise UsageError("Give candidate numbers or all: /download 1,3,5, /download all")
+    if [part.lower() for part in numbers] == ["all"]:
+        numbers = [str(number) for number in range(1, len(candidates) + 1)]
     for part in numbers:
         if not part.isdigit() or not 1 <= int(part) <= len(candidates):
             raise UsageError(f"No candidate number {part}. The numbers are 1 to {len(candidates)}.")

@@ -430,3 +430,20 @@ def test_query_subcommands_and_text_without_idea(global_store, tmp_path):
     assert len(calls) == 1
     assert "User request:\ncheap rag evaluation" in calls[0]["messages"][1]["content"]
     assert (tmp_path / "projects" / "p1" / "QUERIES.md").is_file()
+
+
+def test_download_all_candidates(global_store, tmp_path, monkeypatch):
+    monkeypatch.setattr(arxiv, "search", lambda q, n: CANDIDATES[:n])
+    monkeypatch.setattr(arxiv, "download", lambda aid, dest: make_pdf(dest))
+    lines = ["demo", "y", "/download all", "/search judges --max 2", "/download", "/download all"]
+    lines += ["/download ALL", "/exit", "/exit"]
+    _, out = run_session(global_store, lines, FakeLLM())
+    papers = tmp_path / "projects" / "demo" / "papers"
+    assert "No search results. Run /search first." in out
+    assert "Download with /download 1,3,5 or /download all" in out
+    assert "Give candidate numbers or all: /download 1,3,5, /download all" in out
+    assert "arxiv-2401.12345: ready  Judging RAG" in out
+    assert "arxiv-2402.00001: ready  Other" in out
+    assert out.count(": in the project already.") == 2
+    assert (papers / "arxiv-2401.12345").is_dir()
+    assert (papers / "arxiv-2402.00001").is_dir()

@@ -56,6 +56,8 @@ The `/query` command: make, edit, clear, show and add to `QUERIES.md`.
 
 The `/search`, `/download`, `/add` and `/papers` commands.
 
+- `/download all` downloads all candidates of the last search.
+
 ### `extract.py`
 
 The `/extract` command: make, edit, clear and show `SUMMARY.md` of papers.
