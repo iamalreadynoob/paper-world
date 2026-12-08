@@ -12,10 +12,11 @@ Run the paper agent: a shell with two levels, settings, project storage and a mo
 
 | Object | Kind | Description |
 | --- | --- | --- |
-| `__init__.py` | file | Give the package version. |
+| `__init__.py` | file | Give the package version, the author and the release date of the version. |
 | `__main__.py` | file | Start the shell. |
 | `errors.py` | file | Define the errors that the shell shows to the user. |
 | `textui.py` | file | Format text tables for the shell output. |
+| `banner.py` | file | Make the header that the shell shows when it starts. |
 | `config.py` | file | Find the value of each setting, and the source of the value. |
 | `store.py` | file | Keep settings, papers, candidates and file records in a SQLite file. |
 | `projects.py` | file | List, make and open the project folders. |
@@ -30,7 +31,7 @@ Run the paper agent: a shell with two levels, settings, project storage and a mo
 
 ### `__init__.py`
 
-Give the package version.
+Give the package version, the author and the release date of the version.
 
 ### `__main__.py`
 
@@ -47,6 +48,13 @@ Define the errors that the shell shows to the user.
 ### `textui.py`
 
 Format text tables for the shell output.
+
+### `banner.py`
+
+Make the header that the shell shows when it starts.
+
+- The logo is a pixel art purple document with an orbital ring, next to the pixel art title `PAPER WORLD`.
+- Below them, the header shows the version, the author and the release date.
 
 ### `config.py`
 

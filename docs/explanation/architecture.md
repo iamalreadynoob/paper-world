@@ -17,6 +17,7 @@ The package runs the shell and holds the parts that every command uses.
 | --- | --- |
 | `__main__` | Starts the shell (`paperworld` or `python -m paperworld`). |
 | `shell` | Reads commands at two levels: project selection and an open project. |
+| `banner` | Draws the start header: a pixel art purple document with an orbital ring and the pixel art title `PAPER WORLD`, with the version, the author and the release date below them. |
 | `projects` | Lists, creates and opens project folders in `projects_dir`. |
 | `config` | Finds each setting in the project store, the global store, the environment or the defaults. |
 | `store` | Keeps settings, papers, search candidates and file records in SQLite. |

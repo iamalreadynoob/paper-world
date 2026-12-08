@@ -209,3 +209,12 @@ def test_open_project_folder(global_store, tmp_path, monkeypatch):
     assert "Unknown command /open" in out
     assert "/open takes no arguments." in out
     assert "/open                 open the project folder" in out
+
+
+def test_banner_at_start(global_store):
+    _, out = run_session(global_store, ["/exit"], FakeLLM())
+    assert out.index("Version") < out.index("paperworld: type a project name")
+
+    lines: list[str] = []
+    Shell(global_store, read_line=lambda p: "/exit", write=lines.append, banner="").run()
+    assert "Version" not in "\n".join(lines)

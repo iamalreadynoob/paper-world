@@ -57,6 +57,7 @@ Run the command loop at two levels.
 | `write` | Callable[[str], None] | Function that shows a text | - |
 | `llm_factory` | Callable[[Settings, Store \| None], Any] | Function that makes the model client | - |
 | `clear_screen` | Callable[[], None] | Function that clears the screen | - |
+| `banner` | str | Header that the shell shows when it starts | - |
 | `project` | Project \| None | Open project, or None at the selection level | - |
 | `running` | bool | False when the shell must stop | - |
 
@@ -85,11 +86,13 @@ Run the command loop at two levels.
 | `write` | Callable[[str], None] | Output function | `print` |
 | `llm_factory` | Callable[[Settings, Store \| None], Any] \| None | Model client factory; None uses `paperworld.llm.LLMClient` | `None` |
 | `clear_screen` | Callable[[], None] | Function that clears the screen | `clear_terminal` |
+| `banner` | str \| None | Header that the shell shows when it starts; None uses `paperworld.banner.render_banner` | `None` |
 
 #### Instructions
 
 1. Set the arguments as attributes. Use the defaults for the arguments that are None.
-2. Set `self.project` to None and `self.running` to true.
+2. If `banner` is None, set `self.banner` from `paperworld.banner.render_banner`. Use colors when `paperworld.banner.use_color` is true.
+3. Set `self.project` to None and `self.running` to true.
 
 ### `run`
 
@@ -99,13 +102,14 @@ None.
 
 #### Instructions
 
-1. Show a welcome line and the hint `/help`.
-2. While `self.running` is true:
+1. If `self.banner` is not empty, show `self.banner`.
+2. Show a welcome line and the hint `/help`.
+3. While `self.running` is true:
    1. Read one line with `self.read_line` and `Shell.prompt`.
    2. If the user pushes Ctrl-C, go to the next line.
    3. If the input ends (Ctrl-D), stop the shell.
    4. Run the line with `Shell.handle`.
-3. Close the open project.
+4. Close the open project.
 
 ### `prompt`
 

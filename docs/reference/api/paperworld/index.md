@@ -11,6 +11,7 @@
 ```{toctree}
 :maxdepth: 1
 
+banner
 commands/index
 config
 context

@@ -12,6 +12,7 @@ import sys
 from collections.abc import Callable
 from typing import Any
 
+from paperworld import banner as header
 from paperworld import commands, projects
 from paperworld.config import Settings
 from paperworld.context import Context
@@ -60,6 +61,8 @@ class Shell:
         llm_factory: Function that makes the model client from the settings
             and the project store. None uses ``LLMClient``.
         clear_screen: Function that clears the screen.
+        banner: Header that the shell shows when it starts. None uses
+            ``paperworld.banner.render_banner``, with colors on a terminal.
     """
 
     def __init__(
@@ -69,17 +72,23 @@ class Shell:
         write: Callable[[str], None] = print,
         llm_factory: Callable[[Settings, Store | None], Any] | None = None,
         clear_screen: Callable[[], None] = clear_terminal,
+        banner: str | None = None,
     ) -> None:
         self.global_store = global_store
         self.read_line = read_line or default_reader()
         self.write = write
         self.llm_factory = llm_factory or LLMClient
         self.clear_screen = clear_screen
+        if banner is None:
+            banner = header.render_banner(color=header.use_color())
+        self.banner = banner
         self.project: projects.Project | None = None
         self.running = True
 
     def run(self) -> None:
         """Read and run commands until the shell stops."""
+        if self.banner:
+            self.write(self.banner)
         self.write("paperworld: type a project name to open or create it, /list, or /help.")
         try:
             while self.running:

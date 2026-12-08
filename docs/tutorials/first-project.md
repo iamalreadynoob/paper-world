@@ -13,6 +13,10 @@ export PAPERWORLD_MODEL=gpt-4.1-mini
 paperworld
 ```
 
+paperworld starts with a header: a purple document logo next to the title
+`PAPER WORLD` in pixel letters. Below them are the version, the author and
+the release date of the version.
+
 The prompt `paperworld>` shows the selection level. Check the settings:
 
 ```

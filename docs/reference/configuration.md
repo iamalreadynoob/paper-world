@@ -30,6 +30,10 @@ paperworld finds each setting in this order, and uses the first value it finds:
 The global store is `settings.db` in `~/.config/paperworld`. Set
 `PAPERWORLD_CONFIG_DIR` to use a different folder.
 
+The start header uses 24-bit terminal colors. Set `NO_COLOR` to any value to
+show it without colors. The header has no colors when the output is not a
+terminal.
+
 ## The API key
 
 paperworld never stores the API key. It reads the key from the environment

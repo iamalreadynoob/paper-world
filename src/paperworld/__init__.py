@@ -1,3 +1,8 @@
-"""Interactive research agent: from a project idea to research knowledge you can use."""
+"""Interactive research agent: from a project idea to research knowledge you can use.
+
+The package gives its version, the author and the release date of the version.
+"""
 
 __version__ = "0.1.0"
+__author__ = "Sadık"
+__release_date__ = "2026-12-08"
