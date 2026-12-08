@@ -29,7 +29,8 @@ Prompt: `paperworld:<name>>`
 | `/idea show` | Show `IDEA.md` as a card. The card gives the number of open questions, not the questions. |
 | `/idea questions` | Show the numbered open questions of `IDEA.md`. |
 | `/idea answer <n> <answer>` | Answer open question `n`. The model removes the question from `IDEA.md` and updates the other parts of the idea to agree with the answer. |
-| `/query [<text>]` | Write `QUERIES.md`: 10 search queries from `IDEA.md` and the optional text. Without `IDEA.md`, the text is required. When `QUERIES.md` exists, add 10 new queries after the old ones, with no repeated query. |
+| `/query create [<text>]` | Write `QUERIES.md`: 10 search queries from `IDEA.md` and the optional text. Without `IDEA.md`, the text is required. When `QUERIES.md` exists, add 10 new queries after the old ones, with no repeated query. |
+| `/query show` | Show all queries of `QUERIES.md` as a card: the text, the arXiv query, the criteria and the date when each query was added. |
 | `/search <Qn \| text> [--max N] [--category C] [--since YEAR]` | Search arXiv with a query from `QUERIES.md` (`Q3`) or a text. Shows numbered candidates. |
 | `/download <n,n,...>` | Download the candidates with these numbers into the project. |
 | `/add <ref> [--kind pdf\|arxiv\|doi\|url]` | Add a paper from a local PDF, an arXiv id or link, a DOI or a URL. Without `--kind`, paperworld detects the kind. |
@@ -71,7 +72,7 @@ The five documents accept the same two requests:
   repeat the old version: new queries, new wording and new angles, with the
   facts unchanged. The old version is not kept.
 - A new document is made only when none exists. To replace one, use `edit` or
-  `clear`. `QUERIES.md` is different: `/query` adds 10 new queries to it, and
-  keeps the old queries. `/query clear` replaces all queries.
+  `clear`. `QUERIES.md` is different: `/query create` adds 10 new queries to
+  it, and keeps the old queries. `/query clear` replaces all queries.
 - The `/clear` command is a different thing: it clears only the screen, and
   changes no document.

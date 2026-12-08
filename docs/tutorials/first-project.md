@@ -67,21 +67,27 @@ paperworld:rag-eval> /idea edit add a constraint: must run on a single GPU
 ## Find papers
 
 ```
-paperworld:rag-eval> /query
+paperworld:rag-eval> /query create
 paperworld:rag-eval> /search Q1 --max 10
 paperworld:rag-eval> /download 1,2,4
 ```
 
-`/query` shows the 10 queries of `QUERIES.md`. `/search Q1` runs the first one
-on arXiv and shows numbered candidates. `/download` saves the PDF files of
-the candidates you pick.
+`/query create` writes the 10 queries of `QUERIES.md`. `/search Q1` runs the
+first one on arXiv and shows numbered candidates. `/download` saves the PDF
+files of the candidates you pick.
 
-To get more queries, run `/query` again, with an optional text. paperworld
-adds 10 new queries after the old ones, with no repeated query. Each query
-has the date when it was added:
+To get more queries, run `/query create` again, with an optional text.
+paperworld adds 10 new queries after the old ones, with no repeated query.
+Each query has the date when it was added:
 
 ```
-paperworld:rag-eval> /query focus on judge models
+paperworld:rag-eval> /query create focus on judge models
+```
+
+Look at all the queries as a card in the terminal:
+
+```
+paperworld:rag-eval> /query show
 ```
 
 If you do not like the queries at all, replace them with a new set:

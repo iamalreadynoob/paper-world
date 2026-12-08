@@ -4,11 +4,19 @@ import re
 
 import pytest
 
-from conftest import FakeLLM, actions_answer, evaluation_answer, idea_answer, summary_answer
+from conftest import (
+    FakeLLM,
+    actions_answer,
+    evaluation_answer,
+    idea_answer,
+    queries_answer,
+    summary_answer,
+)
 from paperworld.commands.actionable import actions_card
 from paperworld.commands.evaluate import evaluation_card
 from paperworld.commands.extract import summary_card
 from paperworld.commands.idea import idea_card
+from paperworld.commands.query import queries_card
 from paperworld.config import Settings
 from paperworld.errors import FormatError, UsageError
 from paperworld.llm import generate, parse_json_reply
@@ -223,6 +231,31 @@ def test_actions_card_lists_the_action_space():
     assert "│     How: Split answers into claims and judge each." in card
     assert "│ CONFLICTS" in card and "│ None." in card
     assert "2 actions: 1 high, 0 medium, 1 low priority." in card
+
+
+def test_queries_card_lists_all_queries():
+    data = queries_answer()
+    data["queries"][1]["criteria"] = []
+    data["dates"] = {q["id"]: "2026-12-08" for q in data["queries"]}
+    data["metadata"] = {
+        "format_version": 1,
+        "models": ["m"],
+        "tokens": 1234,
+        "created": "2026-12-08 14:02 UTC",
+        "updated": "2026-12-08 14:02 UTC",
+    }
+    card = queries_card(data, 70, color=False)
+    lines = card.split("\n")
+    assert all(len(line) == 70 for line in lines)
+    assert "│ Queries " in card and "Format v1 · m · 1,234 tokens" in card
+    assert "│ QUERIES TABLE" in card
+    assert "│ Q1  rag eval angle 1" in card and "│ Q10 rag eval angle 10" in card
+    assert '│     arXiv: abs:"rag eval 1" AND cat:cs.CL' in card
+    assert "│     Criteria C1 · Added 2026-12-08" in card
+    assert "│     Criteria - · Added 2026-12-08" in card
+    assert "10 queries. Run one with /search Q1." in card
+    data["queries"] = data["queries"][:1]
+    assert "1 query. Run one with /search Q1." in queries_card(data, 70, color=False)
 
 
 def test_summary_card():

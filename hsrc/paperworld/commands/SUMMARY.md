@@ -14,7 +14,7 @@ The slash commands of the shell.
 | `__init__.py` | file | Give the command tables of the selection level and of the project level. |
 | `documents.py` | file | The shared engine that makes, edits and clears the strict documents. |
 | `idea.py` | file | The `/idea` command: make, edit, clear and show `IDEA.md`, and answer its open questions. |
-| `query.py` | file | The `/query` command: make, edit, clear and add to `QUERIES.md`. |
+| `query.py` | file | The `/query` command: make, edit, clear, show and add to `QUERIES.md`. |
 | `library.py` | file | The `/search`, `/download`, `/add` and `/papers` commands. |
 | `extract.py` | file | The `/extract` command: make, edit, clear and show `SUMMARY.md` of papers. |
 | `evaluate.py` | file | The `/evaluate` command: make, edit, clear and show `EVALUATION.md` of papers. |
@@ -46,10 +46,11 @@ The `/idea` command: make, edit, clear and show `IDEA.md`, and answer its open q
 
 ### `query.py`
 
-The `/query` command: make, edit, clear and add to `QUERIES.md`.
+The `/query` command: make, edit, clear, show and add to `QUERIES.md`.
 
 - A new set of queries after `clear` has no query from the old set.
-- When `QUERIES.md` exists, `/query` adds 10 new queries after the old queries, each with the date when it was added.
+- `/query create` makes the queries. When `QUERIES.md` exists, it adds 10 new queries after the old queries, each with the date when it was added.
+- `/query show` shows all queries as a card in the terminal.
 
 ### `library.py`
 

@@ -46,7 +46,7 @@ USAGE: dict[str, str] = {
     "unset": "/unset <key>          remove a setting (--global at project level)",
     "config": "/config               show all settings and their sources",
     "idea": "/idea <text> | edit <request> | clear | show | questions | answer <n> <answer>",
-    "query": "/query [<text>] | edit <request> | clear   QUERIES.md (adds 10 queries)",
+    "query": "/query create [<text>] | show | edit <request> | clear   QUERIES.md",
     "search": "/search <Qn | text> [--max N] [--category C] [--since YEAR]",
     "download": "/download <n,n,...>   download search candidates",
     "add": "/add <ref> [--kind pdf|arxiv|doi|url] | /add <pdf> --to <id>",

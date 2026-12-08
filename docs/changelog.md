@@ -10,7 +10,7 @@ uses [Semantic Versioning](https://semver.org/).
 
 - Interactive shell `paperworld` with two levels: project selection (`/list`, open or create a project by name, `/exit` to quit) and an open project (`/exit` to go back).
 - `/idea` writes `IDEA.md` from your project description, with evaluation criteria.
-- `/query` writes `QUERIES.md`: 10 search queries, each also in arXiv syntax.
+- `/query create` writes `QUERIES.md`: 10 search queries, each also in arXiv syntax. `/query` with no subcommand shows how to use it.
 - `/search` searches arXiv by query id or text, with `--max`, `--category` and `--since`. `/download` saves the PDF files of the candidates you pick.
 - `/add` adds a paper from a local PDF, an arXiv id or link, a DOI or a URL, with `--kind` to force the kind. `/add <pdf> --to <id>` attaches a PDF file to a paper without one.
 - `/papers` lists the papers with their PDF status, summary and evaluation state, and shows stale documents.
@@ -25,8 +25,9 @@ uses [Semantic Versioning](https://semver.org/).
 - `/idea show` shows `IDEA.md` as a card in the terminal. The card gives the number of open questions, not the questions.
 - `/idea questions` lists the open questions of `IDEA.md`, and `/idea answer <n> <answer>` answers one. The model removes the answered question and updates the rest of the idea.
 - `IDEA.md` has a `Metadata` section after the title: the format version, the models, the total tokens, and the times of creation and of the last update.
-- `/query` adds 10 new queries to an existing `QUERIES.md` and keeps the old ones. Each query has a `Date` column with the day when it was added.
+- `/query create` adds 10 new queries to an existing `QUERIES.md` and keeps the old ones. Each query has a `Date` column with the day when it was added.
 - `QUERIES.md` has the title `Queries` and the same `Metadata` section as `IDEA.md`.
+- `/query show` shows all queries of `QUERIES.md` as a card in the terminal.
 - `/actionable show` shows `ACTIONS.md` as a card in the terminal.
 - `ACTIONS.md` has the title `Actions`, the same `Metadata` section as `IDEA.md`, and the actions in the `Action Space` section.
 - `/extract <ids | all> show` shows paper summaries as cards in the terminal.

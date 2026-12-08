@@ -113,7 +113,7 @@ def search(ctx: Context, args: list[str]) -> None:
     if len(words) == 1 and re.fullmatch(r"[Qq]\d+", words[0]):
         queries = load_queries(project)
         if queries is None:
-            raise UsageError("No QUERIES.md yet. Run /query first.")
+            raise UsageError("No QUERIES.md yet. Run /query create first.")
         found = [q for q in queries["queries"] if q["id"] == words[0].upper()]
         if not found:
             raise UsageError(f"No query {words[0].upper()} in QUERIES.md.")

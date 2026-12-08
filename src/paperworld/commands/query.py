@@ -1,10 +1,12 @@
-"""The ``/query`` command: make, edit, clear and add to ``QUERIES.md``.
+"""The ``/query`` command: make, edit, clear, show and add to ``QUERIES.md``.
 
-``/query [<text>]`` makes 10 queries from ``IDEA.md`` and the optional text.
-When there is no ``IDEA.md``, the text is required. When ``QUERIES.md``
-exists, ``/query [<text>]`` adds 10 new queries after the old queries. The
-old queries stay. No new query is the same as an old query. Each query has
-the date when it was added; ``/query edit`` keeps the dates of the queries.
+``/query create [<text>]`` makes 10 queries from ``IDEA.md`` and the optional
+text. When there is no ``IDEA.md``, the text is required. When
+``QUERIES.md`` exists, ``/query create [<text>]`` adds 10 new queries after
+the old queries. The old queries stay. No new query is the same as an old
+query. ``/query show`` shows all queries as a card. ``/query`` with no
+subcommand, or with an unknown one, is an error. Each query has the date
+when it was added; ``/query edit`` keeps the dates of the queries.
 ``/query clear`` replaces all queries with 10 new queries. Each write updates
 the metadata of ``QUERIES.md``; ``/query clear`` keeps the time of creation
 and adds to the tokens.
@@ -16,6 +18,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from paperworld import banner, textui
 from paperworld.commands.documents import (
     hash_text,
     make_metadata,
@@ -36,6 +39,7 @@ if TYPE_CHECKING:
 
 INPUT_KEY: str = "query.text"
 TASK: str = "query"
+SUBCOMMANDS: tuple[str, ...] = ("create", "edit", "clear", "show")
 
 
 def queries_path(project: Project) -> Path:
@@ -65,24 +69,67 @@ def input_hash(project: Project) -> str:
     return hash_text(read_text(idea_path(project)), project.store.get_input(INPUT_KEY) or "")
 
 
+def queries_card(data: dict, width: int, color: bool) -> str:
+    """Write query data as a card for the terminal.
+
+    Args:
+        data: Query data, with ``dates`` and ``metadata``.
+        width: Width of the card, in characters.
+        color: True to add terminal colors.
+    """
+    meta = data["metadata"]
+    header = [
+        queries_format.TITLE,
+        f"Format v{meta['format_version']} · {', '.join(meta['models'])} · "
+        f"{meta['tokens']:,} tokens",
+        f"Created {meta['created']} · Updated {meta['updated']}",
+    ]
+    items: list[tuple[str, str]] = []
+    indent = " " * 4
+    for query in data["queries"]:
+        if items:
+            items.append(("", ""))
+        items.append((f"{query['id']:<4}", query["text"]))
+        items.append((indent, f"arXiv: {query['arxiv_query']}"))
+        criteria = ", ".join(query["criteria"]) or "-"
+        items.append((indent, f"Criteria {criteria} · Added {data['dates'][query['id']]}"))
+    count = len(data["queries"])
+    noun = "query" if count == 1 else "queries"
+    footer = f"{count} {noun}. Run one with /search Q1."
+    return textui.format_card(header, [("Queries Table", items)], footer, width, color)
+
+
 def run(ctx: Context, args: list[str]) -> None:
     """Run the ``/query`` command.
 
     Args:
         ctx: Command context.
-        args: Command arguments: an optional text, or ``edit <request>``, or ``clear``.
+        args: Command arguments: ``create [<text>]``, ``edit <request>``,
+            ``clear`` or ``show``.
+
+    Raises:
+        UsageError: There is no subcommand, or an unknown one, or no idea and no text.
     """
     project = ctx.require_project()
-    mode, text = parse_mode(args)
+    if not args or args[0] not in SUBCOMMANDS:
+        raise UsageError(
+            "Use /query create [<text>], /query show, /query edit <request> or /query clear."
+        )
+    if args[0] == "show":
+        show_queries(ctx, args[1:])
+        return
+    if args[0] == "create":
+        mode, text = "create", " ".join(args[1:]).strip()
+    else:
+        mode, text = parse_mode(args)
     idea = load_idea(project)
     previous = load_queries(project)
-    if mode == "create" and previous is not None:
-        mode = "append"
     if mode == "create":
         if idea is None and not text:
-            raise UsageError("Write /idea first, or give a text: /query <what you look for>")
-        project.store.set_input(INPUT_KEY, text)
-    if mode == "append" and text:
+            raise UsageError("Write /idea first, or give a text: /query create <what you look for>")
+        if previous is not None:
+            mode = "append"
+    if mode == "create" or (mode == "append" and text):
         project.store.set_input(INPUT_KEY, text)
     extra = project.store.get_input(INPUT_KEY) or ""
     inputs = ""
@@ -133,3 +180,23 @@ def run(ctx: Context, args: list[str]) -> None:
     lines.extend(f"  {q['id']:>3}  {q['text']}" for q in shown)
     lines.append(f"Run one with /search {shown[0]['id']}.")
     ctx.write("\n".join(lines))
+
+
+def show_queries(ctx: Context, args: list[str]) -> None:
+    """Show ``QUERIES.md`` as a card.
+
+    Args:
+        ctx: Command context.
+        args: Other arguments of ``/query show``.
+
+    Raises:
+        UsageError: There are other words, or ``QUERIES.md`` does not exist.
+    """
+    if args:
+        raise UsageError("'show' takes no other words.")
+    data = load_queries(ctx.require_project())
+    if data is None:
+        raise UsageError(
+            f"{queries_format.FILE_NAME} does not exist yet. Make it with /query create."
+        )
+    ctx.write(queries_card(data, textui.card_width(), banner.use_color()))

@@ -94,7 +94,8 @@ def test_full_workflow(global_store, tmp_path, monkeypatch):
         "demo2",
         "y",
         "/idea I want cheap rag evaluation",
-        "/query",
+        "/query create",
+        "/query show",
         "/search Q1 --max 2",
         "/download 1",
         "/extract all",
@@ -134,6 +135,8 @@ def test_full_workflow(global_store, tmp_path, monkeypatch):
     summary_text = (root / "papers" / pid / "SUMMARY.md").read_text()
     assert "\n# Judging RAG\n\n## Metadata\n" in summary_text
     assert "1 action: 1 high, 0 medium, 0 low priority." in out
+    assert "│ QUERIES TABLE" in out
+    assert "10 queries. Run one with /search Q1." in out
     assert (root / "ACTIONS.md").read_text().startswith("# Actions\n\n## Metadata\n")
 
     skill = root / "skills" / "rag-guide"
@@ -356,7 +359,15 @@ def test_query_appends_new_sets_with_dates(global_store, tmp_path):
     repeated = queries_answer("more", first=11)
     repeated["queries"][0]["arxiv_query"] = queries_answer()["queries"][0]["arxiv_query"]
     llm.queue("query", queries_answer(), repeated, queries_answer("more", first=11))
-    lines = ["p1", "y", "/idea cheap rag", "/query", "/query more angles", "/exit", "/exit"]
+    lines = [
+        "p1",
+        "y",
+        "/idea cheap rag",
+        "/query create",
+        '/query create "more angles"',
+        "/exit",
+        "/exit",
+    ]
     _, out = run_session(global_store, lines, llm)
 
     path = tmp_path / "projects" / "p1" / "QUERIES.md"
@@ -389,3 +400,33 @@ def test_query_appends_new_sets_with_dates(global_store, tmp_path):
     assert after["queries"][2]["text"] == "rag eval angle 3, narrower"
     assert len(after["queries"]) == 20
     assert after["metadata"]["created"] == data["metadata"]["created"]
+
+
+def test_query_subcommands_and_text_without_idea(global_store, tmp_path):
+    llm = FakeLLM()
+    answer = queries_answer()
+    for query in answer["queries"]:
+        query["criteria"] = []
+    llm.queue("query", answer)
+    lines = [
+        "p1",
+        "y",
+        "/query",
+        "/query cheap rag",
+        "/query show",
+        "/query create",
+        '/query create "cheap rag evaluation"',
+        "/query show all",
+        "/exit",
+        "/exit",
+    ]
+    _, out = run_session(global_store, lines, llm)
+    usage = "Use /query create [<text>], /query show, /query edit <request> or /query clear."
+    assert out.count(usage) == 2
+    assert "QUERIES.md does not exist yet. Make it with /query create." in out
+    assert "Write /idea first, or give a text: /query create <what you look for>" in out
+    assert "'show' takes no other words." in out
+    calls = [c for c in llm.calls if c["task"] == "query"]
+    assert len(calls) == 1
+    assert "User request:\ncheap rag evaluation" in calls[0]["messages"][1]["content"]
+    assert (tmp_path / "projects" / "p1" / "QUERIES.md").is_file()
