@@ -5,6 +5,7 @@ Find the value of each setting, and the source of the value.
 - The order is: project store, global store, environment variable, default.
 - The API key is never in a store. The setting `api_key_env` gives the name of the environment variable with the key.
 - `model.<task>` settings use the value of `model.default` when they have no value.
+- `actionable.min_score` and `skill.min_score` are score thresholds from 0 to 10. They have no default. `skill.min_score` uses the value of `actionable.min_score` when it has no value.
 
 ## Module
 
@@ -16,6 +17,8 @@ Find the value of each setting, and the source of the value.
 | `DEFAULTS` | dict[str, str \| None] | Known setting keys and their default values | see the table in `docs/reference/configuration.md` |
 | `ENV_VARS` | dict[str, str] | Environment variable for each setting that has one | `base_url`: `PAPERWORLD_BASE_URL`, `model.default`: `PAPERWORLD_MODEL`, `projects_dir`: `PAPERWORLD_PROJECTS_DIR` |
 | `INT_KEYS` | frozenset[str] | Settings that must be whole numbers | `search.max_results`, `extract.max_chars` |
+| `SCORE_KEYS` | frozenset[str] | Settings that must be scores: whole numbers from 0 to 10 | `actionable.min_score`, `skill.min_score` |
+| `FALLBACKS` | dict[str, str] | Setting whose value a setting uses when it has no value, other than `model.default` | `skill.min_score`: `actionable.min_score` |
 | `SCOPES` | tuple[str, ...] | Stores that `Settings.set` can write | `("project", "global")` |
 
 **Methods**
@@ -67,6 +70,7 @@ Give the value of each setting from the project store, the global store, the env
 | `resolve` | public | tuple[str \| None, str] | Return the value of a setting and the name of its source |
 | `get` | public | str \| None | Return the value of a setting |
 | `get_int` | public | int | Return the value of a whole-number setting |
+| `get_score` | public | int \| None | Return the value of a score setting, or None |
 | `set` | public | None | Write a setting to the project store or to the global store |
 | `unset` | public | None | Remove a setting from the project store or from the global store |
 | `rows` | public | list[tuple[str, str, str]] | Return all settings with their values and sources |
@@ -103,7 +107,9 @@ Give the value of each setting from the project store, the global store, the env
 4. If `key` is in `ENV_VARS` and the environment variable has a value, return the value and `"env"`.
 5. If `key` starts with `model.` and is not `model.default`:
    1. Return the value of `model.default` from `Settings.resolve`, and the source `"model.default"`.
-6. Return the value in `DEFAULTS` and `"default"`.
+6. If `key` is in `FALLBACKS`:
+   1. Return the value of the fallback key from `Settings.resolve`, and the fallback key as the source.
+7. Return the value in `DEFAULTS` and `"default"`.
 
 ### `get`
 
@@ -129,6 +135,20 @@ Give the value of each setting from the project store, the global store, the env
 
 1. Return the value from `Settings.get` as an integer.
 
+### `get_score`
+
+#### Arguments
+
+| Name | Type | Description | Value |
+| --- | --- | --- | --- |
+| `key` | str | Setting key in `SCORE_KEYS` | - |
+
+#### Instructions
+
+1. Get the value from `Settings.get`.
+2. If the value is None or empty, return None.
+3. Return the value as an integer.
+
 ### `set`
 
 #### Arguments
@@ -145,8 +165,9 @@ Give the value of each setting from the project store, the global store, the env
 2. @VALIDATE(`key`, rules):
    1. `key` is a known key from `is_known_key`.
    2. If `key` is in `INT_KEYS`, `value` is a whole number more than 0.
-   3. `scope` is in `SCOPES`.
-   4. If `scope` is `project`, a project is open.
+   3. If `key` is in `SCORE_KEYS`, `value` is a whole number from 0 to 10.
+   4. `scope` is in `SCOPES`.
+   5. If `scope` is `project`, a project is open.
 3. Write `key` and `value` to the store of `scope`.
 
 ### `unset`

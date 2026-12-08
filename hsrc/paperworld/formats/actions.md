@@ -81,7 +81,7 @@ The format of `ACTIONS.md`.
 | --- | --- | --- | --- |
 | `data` | dict | Action data, with or without `metadata` | - |
 | `criteria_ids` | list[str] \| None | Criterion ids of `IDEA.md`, or None to skip the check | `None` |
-| `source_ids` | list[str] \| None | Ids of the papers with the verdict `adopt` or `maybe`, or None to skip the check | `None` |
+| `source_ids` | list[str] \| None | Ids of the source papers, or None to skip the check | `None` |
 | `known_ids` | list[str] \| None | Ids of all evaluated papers, or None to skip the check | `None` |
 
 #### Instructions
@@ -90,7 +90,7 @@ The format of `ACTIONS.md`.
 2. Add an error when the action ids are not `A1`, `A2` and so on, in order.
 3. Add an error for each synthesis text that ends with `]`, because `SYNTHESIS_LINE` cannot read it back.
 4. If `criteria_ids` is not None, add an error for each action criterion that is not in `criteria_ids`.
-5. If `source_ids` is not None, add an error for each synthesis source and action source that is not in `source_ids`.
+5. If `source_ids` is not None, add an error for each synthesis source and action source that is not in `source_ids`: the id is not a source paper.
 6. If `known_ids` is not None, add an error for each not-used paper id that is not in `known_ids`.
 7. Return the errors.
 

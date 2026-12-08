@@ -133,6 +133,17 @@ the papers it comes from. Look at them as a card in the terminal:
 paperworld:rag-eval> /actionable show
 ```
 
+To use only the papers with a high score, set a threshold, and make the
+actions again:
+
+```
+paperworld:rag-eval> /set actionable.min_score 7
+paperworld:rag-eval> /actionable clear
+```
+
+A paper with a score below 7 goes to `Not used`. `/skill` uses the same
+threshold.
+
 ## Make the skill
 
 ```

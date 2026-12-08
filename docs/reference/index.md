@@ -1,6 +1,6 @@
 # Reference
 
-Technical descriptions of the paper-world interfaces.
+Technical descriptions of the Paper World interfaces.
 
 ```{toctree}
 :maxdepth: 2

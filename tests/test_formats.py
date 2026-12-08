@@ -129,7 +129,7 @@ def test_actions_sources_must_be_allowed():
     assert actions.check(data, ["C1", "C2"], [PAPER["id"]], [PAPER["id"]]) == []
     errors = actions.check(data, ["C1"], ["arxiv-other"], [])
     assert any("unknown criterion C2" in e for e in errors)
-    assert any("not a paper with the verdict" in e for e in errors)
+    assert any("is not a source paper" in e for e in errors)
 
 
 def test_hand_edit_with_bad_bullet_is_reported():

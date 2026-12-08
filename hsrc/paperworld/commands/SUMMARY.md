@@ -71,10 +71,13 @@ The `/evaluate` command: make, edit, clear and show `EVALUATION.md` of papers.
 The `/actionable` command: make, edit, clear and show `ACTIONS.md`.
 
 - Use only the papers with the verdict `adopt` or `maybe`.
+- When `actionable.min_score` has a value, do not use the papers with a lower score.
 
 ### `skill.py`
 
 The `/skill` command: make a Claude Code skill from the project files.
+
+- When `skill.min_score` has a value, do not use the papers with a lower score. It uses the value of `actionable.min_score` when it has no value.
 
 ### `settings.py`
 

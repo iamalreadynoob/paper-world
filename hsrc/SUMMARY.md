@@ -2,7 +2,7 @@
 
 ## Description
 
-Hold the Python code of paper-world, an interactive agent that changes a project idea into research knowledge that you can use.
+Hold the Python code of Paper World, an interactive agent that changes a project idea into research knowledge that you can use.
 
 - The user writes a project idea. The agent makes search queries, finds papers on arXiv and downloads them.
 - The agent summarizes each paper, evaluates the paper against the idea, collects actions, and makes a Claude Code skill.

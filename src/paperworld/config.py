@@ -4,6 +4,9 @@ The order is: project store, global store, environment variable, default.
 The API key is never in a store: the setting ``api_key_env`` gives the name
 of the environment variable that holds the key. ``model.<task>`` settings use
 the value of ``model.default`` when they have no value.
+``actionable.min_score`` and ``skill.min_score`` are score thresholds from 0
+to 10. They have no default. ``skill.min_score`` uses the value of
+``actionable.min_score`` when it has no value.
 """
 
 from __future__ import annotations
@@ -27,6 +30,8 @@ DEFAULTS: dict[str, str | None] = {
     "search.max_results": "20",
     "search.category": "",
     "extract.max_chars": "120000",
+    "actionable.min_score": None,
+    "skill.min_score": None,
 }
 
 ENV_VARS: dict[str, str] = {
@@ -36,6 +41,10 @@ ENV_VARS: dict[str, str] = {
 }
 
 INT_KEYS: frozenset[str] = frozenset({"search.max_results", "extract.max_chars"})
+
+SCORE_KEYS: frozenset[str] = frozenset({"actionable.min_score", "skill.min_score"})
+
+FALLBACKS: dict[str, str] = {"skill.min_score": "actionable.min_score"}
 
 SCOPES: tuple[str, ...] = ("project", "global")
 
@@ -90,7 +99,8 @@ class Settings:
 
         Returns:
             The value (None when there is none) and the source: ``project``,
-            ``global``, ``env``, ``model.default`` or ``default``.
+            ``global``, ``env``, ``model.default``, the key in ``FALLBACKS``
+            or ``default``.
 
         Raises:
             UsageError: The key is not a known setting.
@@ -110,6 +120,9 @@ class Settings:
         if key.startswith("model.") and key != "model.default":
             value, _ = self.resolve("model.default")
             return value, "model.default"
+        if key in FALLBACKS:
+            value, _ = self.resolve(FALLBACKS[key])
+            return value, FALLBACKS[key]
         return DEFAULTS[key], "default"
 
     def get(self, key: str) -> str | None:
@@ -134,6 +147,20 @@ class Settings:
         """
         return int(self.get(key) or 0)
 
+    def get_score(self, key: str) -> int | None:
+        """Return the value of a score setting, or None.
+
+        Args:
+            key: Setting key in ``SCORE_KEYS``.
+
+        Returns:
+            The value as an integer, or None when the setting has no value.
+        """
+        value = self.get(key)
+        if not value:
+            return None
+        return int(value)
+
     def set(self, key: str, value: str, scope: str) -> None:
         """Write a setting to the project store or to the global store.
 
@@ -155,6 +182,8 @@ class Settings:
             errors.append(f"unknown setting {key!r}")
         if key in INT_KEYS and not (value.isdigit() and int(value) > 0):
             errors.append(f"{key} must be a whole number more than 0")
+        if key in SCORE_KEYS and not (value.isascii() and value.isdigit() and int(value) <= 10):
+            errors.append(f"{key} must be a whole number from 0 to 10")
         if scope not in SCOPES:
             errors.append(f"unknown scope {scope!r}")
         if scope == "project" and self.project_store is None:

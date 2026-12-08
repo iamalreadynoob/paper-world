@@ -6,6 +6,8 @@ uses [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+## 1.0.0 - 2026-12-08
+
 ### Added
 
 - Interactive shell `paperworld` with two levels: project selection (`/list`, open or create a project by name, `/exit` to quit) and an open project (`/exit` to go back).
@@ -29,6 +31,7 @@ uses [Semantic Versioning](https://semver.org/).
 - `QUERIES.md` has the title `Queries` and the same `Metadata` section as `IDEA.md`.
 - `/query show` shows all queries of `QUERIES.md` as a card in the terminal.
 - `/download all` downloads all candidates of the last search.
+- The settings `actionable.min_score` and `skill.min_score` set a score threshold. `/actionable` and `/skill` do not use the papers with a score below it. `skill.min_score` uses the value of `actionable.min_score` when it is not set.
 - `/actionable show` shows `ACTIONS.md` as a card in the terminal.
 - `ACTIONS.md` has the title `Actions`, the same `Metadata` section as `IDEA.md`, and the actions in the `Action Space` section.
 - `/extract <ids | all> show` shows paper summaries as cards in the terminal.

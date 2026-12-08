@@ -41,9 +41,9 @@ Prompt: `paperworld:<name>>`
 | `/extract <ids \| all> show` | Show the summaries of the papers as cards. |
 | `/evaluate <ids \| all>` | Write `papers/<id>/EVALUATION.md`: the paper judged against `IDEA.md`. |
 | `/evaluate <ids \| all> show` | Show the evaluations of the papers as cards. |
-| `/actionable` | Write `ACTIONS.md` from the papers with the verdict `adopt` or `maybe`. |
+| `/actionable` | Write `ACTIONS.md` from the papers with the verdict `adopt` or `maybe`. When `actionable.min_score` is set, a paper with a lower score is not used. |
 | `/actionable show` | Show `ACTIONS.md` as a card: the synthesis, the action space, the conflicts and the papers not used, with the number of actions for each priority. |
-| `/skill [<name>]` | Write a Claude Code skill to `skills/<name>/`. |
+| `/skill [<name>]` | Write a Claude Code skill to `skills/<name>/`. When `skill.min_score` or `actionable.min_score` is set, a paper with a lower score is not used. |
 | `/set <key> <value> [--global]` | Change a project setting, or a global one with `--global`. |
 | `/unset <key> [--global]` | Remove a project setting, or a global one with `--global`. |
 | `/config` | Show all settings. |

@@ -1,9 +1,11 @@
 """The ``/actionable`` command: make, edit, clear and show ``ACTIONS.md``.
 
-The papers with the verdict ``adopt`` or ``maybe`` are the sources. The other
-evaluated papers go to ``Not used``. ``/actionable show`` shows the actions
-as a card. Each write updates the metadata of ``ACTIONS.md``; ``/actionable
-clear`` keeps the time of creation and adds to the tokens.
+The papers with the verdict ``adopt`` or ``maybe`` are the sources. When the
+setting ``actionable.min_score`` has a value, a source paper must also have a
+score of that value or more. The other evaluated papers go to ``Not used``,
+with the reason. ``/actionable show`` shows the actions as a card. Each
+write updates the metadata of ``ACTIONS.md``; ``/actionable clear`` keeps the
+time of creation and adds to the tokens.
 """
 
 from __future__ import annotations
@@ -34,6 +36,7 @@ if TYPE_CHECKING:
 
 SOURCE_VERDICTS: tuple[str, ...] = ("adopt", "maybe")
 TASK: str = "actionable"
+THRESHOLD_KEY: str = "actionable.min_score"
 
 
 def actions_path(project: Project) -> Path:
@@ -69,6 +72,70 @@ def collect(project: Project) -> list[tuple[dict, dict]]:
         if found is not None:
             result.append((paper, found))
     return result
+
+
+def select_sources(
+    evaluated: list[tuple[dict, dict]], min_score: int | None
+) -> tuple[list[tuple[dict, dict]], list[tuple[str, str]]]:
+    """Divide the evaluated papers into source papers and papers that are not used.
+
+    Args:
+        evaluated: Papers with their evaluations, from ``collect``.
+        min_score: Lowest score of a source paper, or None for no threshold.
+
+    Returns:
+        The source papers with their evaluations, and the id and the reason of
+        each paper that is not used.
+    """
+    sources = []
+    unused = []
+    for paper, evaluation in evaluated:
+        if evaluation["verdict"] not in SOURCE_VERDICTS:
+            unused.append((paper["id"], f"the verdict is {evaluation['verdict']}"))
+        elif min_score is not None and evaluation["score"] < min_score:
+            reason = f"the score {evaluation['score']} is below the threshold {min_score}"
+            unused.append((paper["id"], reason))
+        else:
+            sources.append((paper, evaluation))
+    return sources, unused
+
+
+def no_sources_message(min_score: int | None, key: str) -> str:
+    """Write the message for no source papers.
+
+    Args:
+        min_score: Lowest score of a source paper, or None.
+        key: Setting of the threshold.
+    """
+    if min_score is None:
+        return "No paper has the verdict adopt or maybe. Run /evaluate first."
+    return (
+        f"No paper with the verdict adopt or maybe has a score of {min_score} or more. "
+        f"Lower {key} or remove it with /unset."
+    )
+
+
+def below_threshold_message(
+    evaluated: list[tuple[dict, dict]], min_score: int | None
+) -> str | None:
+    """Write the message for the papers with a score below the threshold, or None.
+
+    Args:
+        evaluated: Papers with their evaluations, from ``collect``.
+        min_score: Lowest score of a source paper, or None.
+
+    Returns:
+        The number of papers with a verdict in ``SOURCE_VERDICTS`` and a score
+        below ``min_score``, in a sentence; None when there are none.
+    """
+    if min_score is None:
+        return None
+    count = sum(e["verdict"] in SOURCE_VERDICTS and e["score"] < min_score for _, e in evaluated)
+    if count == 0:
+        return None
+    if count == 1:
+        return f"1 paper with a score below {min_score} is not used."
+    return f"{count} papers with a score below {min_score} are not used."
 
 
 def input_hash(project: Project) -> str:
@@ -156,12 +223,12 @@ def run(ctx: Context, args: list[str]) -> None:
     if idea is None:
         raise UsageError("No IDEA.md yet. Run /idea first.")
     evaluated = collect(project)
-    sources = [(p, e) for p, e in evaluated if e["verdict"] in SOURCE_VERDICTS]
+    min_score = ctx.settings.get_score(THRESHOLD_KEY)
+    sources, unused = select_sources(evaluated, min_score)
     if not sources:
-        raise UsageError("No paper has the verdict adopt or maybe. Run /evaluate first.")
+        raise UsageError(no_sources_message(min_score, THRESHOLD_KEY))
     source_ids = [paper["id"] for paper, _ in sources]
     known_ids = [paper["id"] for paper, _ in evaluated]
-    skipped = [paper["id"] for paper, e in evaluated if e["verdict"] not in SOURCE_VERDICTS]
 
     blocks = [f"Project idea ({idea_format.FILE_NAME}):\n{read_text(idea_path(project))}"]
     for paper, _ in sources:
@@ -171,8 +238,8 @@ def run(ctx: Context, args: list[str]) -> None:
             f"{read_text(evaluation_path(project, pid))}"
         )
     blocks.append(
-        "Papers with the verdict skip (list them in not_used): "
-        + (", ".join(skipped) if skipped else "none")
+        "Papers that are not sources (list each in not_used with its reason):\n"
+        + ("\n".join(f"- {pid}: {reason}" for pid, reason in unused) if unused else "none")
     )
     blocks.append("Use only these paper ids as sources: " + ", ".join(source_ids))
     criteria = idea_format.criteria_ids(idea)
@@ -192,6 +259,9 @@ def run(ctx: Context, args: list[str]) -> None:
     data["metadata"] = make_metadata(ctx, TASK, old, first_call, actions_format.FORMAT_VERSION)
     write_document(project, "actions", path, data, input_hash(project))
     ctx.write(f"Wrote {project.relative(path)} with {len(data['actions'])} actions.")
+    message = below_threshold_message(evaluated, min_score)
+    if message:
+        ctx.write(message)
 
 
 def show_actions(ctx: Context, args: list[str]) -> None:

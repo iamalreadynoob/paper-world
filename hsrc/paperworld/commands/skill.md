@@ -5,6 +5,7 @@ The `/skill` command: make a Claude Code skill from the project files.
 - The skill folder is `skills/<name>/`, with `SKILL.md` and a `references` folder.
 - `SKILL.md` starts with YAML front matter: `name` and `description`.
 - The `references` folder holds a copy of `IDEA.md` and `ACTIONS.md`, and one file for each source paper: its summary and the `What to take` list of its evaluation.
+- The source papers have the verdict `adopt` or `maybe`. When the setting `skill.min_score` has a value, they must also have a score of that value or more. `skill.min_score` uses the value of `actionable.min_score` when it has no value.
 - Each run makes the skill folder again.
 
 ## Module
@@ -16,6 +17,7 @@ The `/skill` command: make a Claude Code skill from the project files.
 | `NAME_PATTERN` | re.Pattern | Pattern of a skill name: lowercase words with `-`, 64 characters or fewer | `^[a-z0-9]+(-[a-z0-9]+)*$` |
 | `MAX_DESCRIPTION` | int | Largest number of characters in the description | `1024` |
 | `SCHEMA` | dict | JSON schema of the model answer: `name`, `description`, `body` | - |
+| `THRESHOLD_KEY` | str | Setting of the lowest score of a source paper | `"skill.min_score"` |
 
 **Methods**
 
@@ -82,10 +84,12 @@ The `/skill` command: make a Claude Code skill from the project files.
 1. Get the project. @GUARD(there is one name or no name, `UsageError`).
 2. If there is a name, @GUARD(the name matches `NAME_PATTERN` and has 64 characters or fewer, `UsageError`).
 3. @GUARD(`IDEA.md` and `ACTIONS.md` exist, `UsageError`: run `/idea` and `/actionable` first).
-4. Get the source papers: the papers from `paperworld.commands.actionable.collect` with a verdict in `SOURCE_VERDICTS`.
+4. Get the threshold from `Settings.get_score` with `THRESHOLD_KEY`. Get the source papers from `paperworld.commands.actionable.select_sources`, with the papers from `paperworld.commands.actionable.collect` and the threshold.
+   1. @GUARD(there is a source paper, `UsageError` with `paperworld.commands.actionable.no_sources_message`).
 5. Make the inputs: the text of `IDEA.md` and `ACTIONS.md`, the summary of each source paper, the list of reference file names, and the name when there is one.
 6. Get the data from `paperworld.llm.generate` with the task `skill`, the messages of `build_messages` for `skill` and `create`, `SCHEMA` and `check_skill`.
 7. If there is a name, use the name in the data.
 8. Remove the old skill folder with the same name, when it exists.
 9. Write `SKILL.md` with `render_skill`, `references/IDEA.md`, `references/ACTIONS.md`, and `references/<paper id>.md` with `reference_text` for each source paper.
 10. Show the path of the skill folder.
+11. Show the message from `paperworld.commands.actionable.below_threshold_message`, when there is one.

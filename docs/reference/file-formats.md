@@ -259,7 +259,8 @@ score: 8
 
 - 1 to 10 synthesis items, each with at least one source.
 - `Priority` is `high`, `medium` or `low`. `Effort` is `S`, `M` or `L`.
-- Sources are papers with the verdict `adopt` or `maybe`.
+- Sources are papers with the verdict `adopt` or `maybe`, and with a score of
+  `actionable.min_score` or more when that setting has a value.
 - The title is always `Actions`. The actions are in the `Action Space` section.
 - The `Metadata` section follows the same rules as in `IDEA.md`. paperworld
   reads only format version 1 of `ACTIONS.md`.

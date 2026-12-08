@@ -299,3 +299,19 @@ def test_evaluation_card():
     assert "│ C1  Fit 2/2: No labels." in card
     assert "│ STRENGTHS FOR THIS IDEA" in card and "│ WHAT TO TAKE" in card
     assert "│ Criteria fit: 5/6." in card
+
+
+def test_score_threshold_settings(global_store, project):
+    settings = Settings(global_store, project.store)
+    assert settings.get_score("actionable.min_score") is None
+    assert settings.resolve("skill.min_score") == (None, "actionable.min_score")
+    settings.set("actionable.min_score", "7", "global")
+    assert settings.get_score("actionable.min_score") == 7
+    assert settings.resolve("skill.min_score") == ("7", "actionable.min_score")
+    settings.set("skill.min_score", "0", "project")
+    assert settings.get_score("skill.min_score") == 0
+    for value in ("11", "-1", "high", "7.5", "²"):
+        with pytest.raises(UsageError, match="from 0 to 10"):
+            settings.set("actionable.min_score", value, "global")
+    keys = [row[0] for row in settings.rows()]
+    assert "actionable.min_score" in keys and "skill.min_score" in keys

@@ -1,4 +1,4 @@
-"""Sphinx configuration for the paper-world documentation.
+"""Sphinx configuration for the Paper World documentation.
 
 hsrc wrote the first version of this file. Edit it freely: hsrc does not
 change it again.
@@ -11,9 +11,9 @@ from pathlib import Path
 # Import the code from src/ without an install, for autodoc.
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
-project = "paper-world"
+project = "Paper World"
 try:
-    release = importlib.metadata.version(project)
+    release = importlib.metadata.version("paper-world")
 except importlib.metadata.PackageNotFoundError:
     release = ""
 

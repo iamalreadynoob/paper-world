@@ -52,7 +52,7 @@ def test_banner_with_color():
     text = banner.render_banner(color=True)
     assert "\x1b[38;2;157;92;230m" in text
     assert "\x1b[48;2;" in text
-    assert "\x1b[38;2;224;195;255mVersion   \x1b[0m0.1.0" in text
+    assert "\x1b[38;2;224;195;255mVersion   \x1b[0m1.0.0" in text
 
 
 def test_use_color_respects_no_color(monkeypatch):

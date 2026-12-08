@@ -71,7 +71,7 @@ GUIDES: dict[str, str] = {
         "paper ids. why, how: one line each. comment: your view of the action for this "
         "idea.\n"
         "- conflicts: places where papers disagree, and how to decide.\n"
-        "- not_used: each paper with the verdict skip, with the reason.\n"
+        "- not_used: each paper that is not a source, with the given reason.\n"
         "Use only the given paper ids.\n"
     ),
     "skill": (

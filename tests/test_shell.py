@@ -447,3 +447,41 @@ def test_download_all_candidates(global_store, tmp_path, monkeypatch):
     assert out.count(": in the project already.") == 2
     assert (papers / "arxiv-2401.12345").is_dir()
     assert (papers / "arxiv-2402.00001").is_dir()
+
+
+def test_score_threshold_for_actionable_and_skill(global_store, tmp_path, monkeypatch):
+    monkeypatch.setattr(arxiv, "search", lambda q, n: CANDIDATES[:n])
+    monkeypatch.setattr(arxiv, "download", lambda aid, dest: make_pdf(dest))
+    high, low = "arxiv-2401.12345", "arxiv-2402.00001"
+    skill = {"name": "x", "description": "Guide.", "body": "# Guide"}
+    llm = FakeLLM()
+    llm.queue("idea", idea_answer())
+    llm.queue("extract", summary_answer(), summary_answer())
+    llm.queue("evaluate", evaluation_answer("adopt", 8), evaluation_answer("maybe", 5))
+    llm.queue("actionable", actions_answer(low), actions_answer(high))
+    llm.queue("skill", skill, skill)
+    lines = ["demo", "y", "/idea cheap rag evaluation", "/search judges --max 2", "/download all"]
+    lines += ["/extract all", "/evaluate all", "/set actionable.min_score 11"]
+    lines += ["/set actionable.min_score 9", "/actionable", "/set actionable.min_score 7"]
+    lines += ["/config", "/actionable", "/skill one", "/set skill.min_score 9", "/skill"]
+    lines += ["/set skill.min_score 0", "/skill two", "/exit", "/exit"]
+    _, out = run_session(global_store, lines, llm)
+    root = tmp_path / "projects" / "demo"
+
+    assert "actionable.min_score must be a whole number from 0 to 10" in out
+    for key in ("actionable.min_score", "skill.min_score"):
+        assert (
+            f"No paper with the verdict adopt or maybe has a score of 9 or more. "
+            f"Lower {key} or remove it with /unset." in out
+        )
+    assert "skill.min_score       7" in out and "actionable.min_score" in out
+    prompt = [c for c in llm.calls if c["task"] == "actionable"][0]["messages"][1]["content"]
+    assert f"- {low}: the score 5 is below the threshold 7" in prompt
+    assert f"=== Paper {high} ===" in prompt and f"=== Paper {low} ===" not in prompt
+    retry = [c for c in llm.calls if c["task"] == "actionable"][1]["messages"][-1]["content"]
+    assert f"A1: {low} is not a source paper" in retry
+    assert out.count("1 paper with a score below 7 is not used.") == 2
+    assert not (root / "skills" / "one" / "references" / f"{low}.md").exists()
+    assert (root / "skills" / "one" / "references" / f"{high}.md").is_file()
+    assert (root / "skills" / "two" / "references" / f"{low}.md").is_file()
+    assert "1 paper with a score below 0" not in out

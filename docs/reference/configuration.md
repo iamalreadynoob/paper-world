@@ -26,6 +26,8 @@ paperworld finds each setting in this order, and uses the first value it finds:
 | `search.max_results` | – | `20` | Number of arXiv results for `/search`. |
 | `search.category` | – | (empty) | arXiv category added to every search, for example `cs.LG`. |
 | `extract.max_chars` | – | `120000` | Largest number of PDF text characters sent to the model. |
+| `actionable.min_score` | – | (not set) | Lowest evaluation score, 0 to 10, of a paper that `/actionable` uses. |
+| `skill.min_score` | – | `actionable.min_score` | Lowest evaluation score, 0 to 10, of a paper that `/skill` uses. |
 
 The global store is `settings.db` in `~/.config/paperworld`. Set
 `PAPERWORLD_CONFIG_DIR` to use a different folder.
@@ -33,6 +35,22 @@ The global store is `settings.db` in `~/.config/paperworld`. Set
 The start header uses 24-bit terminal colors. Set `NO_COLOR` to any value to
 show it without colors. The header has no colors when the output is not a
 terminal.
+
+## Score thresholds
+
+`/actionable` and `/skill` use the papers with the verdict `adopt` or `maybe`.
+Set a score threshold to also remove the papers with a low score:
+
+```
+/set actionable.min_score 7
+```
+
+A paper with a score below 7 is not used. `ACTIONS.md` lists it in
+`Not used`, with the score. The threshold is from 0 to 10. When it is not set,
+the score does not remove papers.
+
+`/skill` uses the same threshold, unless you set `skill.min_score`. Remove a
+threshold with `/unset actionable.min_score`.
 
 ## The API key
 

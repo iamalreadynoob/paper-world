@@ -1,6 +1,6 @@
 # Architecture
 
-This page describes how the code of paper-world is organized: what each
+This page describes how the code of Paper World is organized: what each
 folder of `src/` is for, and how the parts fit together.
 
 ## `src`

@@ -3,8 +3,11 @@
 The skill folder is ``skills/<name>/``, with ``SKILL.md`` and a
 ``references`` folder. ``SKILL.md`` starts with YAML front matter: ``name``
 and ``description``. The ``references`` folder holds a copy of ``IDEA.md``
-and ``ACTIONS.md``, and one file for each source paper. Each run makes the
-skill folder again.
+and ``ACTIONS.md``, and one file for each source paper. The source papers
+have the verdict ``adopt`` or ``maybe``. When the setting ``skill.min_score``
+has a value, they must also have a score of that value or more.
+``skill.min_score`` uses the value of ``actionable.min_score`` when it has no
+value. Each run makes the skill folder again.
 """
 
 from __future__ import annotations
@@ -14,7 +17,13 @@ import shutil
 from typing import TYPE_CHECKING
 
 from paperworld import llm, prompts
-from paperworld.commands.actionable import SOURCE_VERDICTS, actions_path, collect
+from paperworld.commands.actionable import (
+    actions_path,
+    below_threshold_message,
+    collect,
+    no_sources_message,
+    select_sources,
+)
 from paperworld.commands.documents import read_text
 from paperworld.commands.extract import summary_path
 from paperworld.commands.idea import idea_path
@@ -33,6 +42,7 @@ SCHEMA: dict = {
     "required": ["name", "description", "body"],
     "properties": {"name": text(64), "description": text(), "body": text()},
 }
+THRESHOLD_KEY: str = "skill.min_score"
 
 
 def check_skill(data: dict, name: str | None = None) -> list[str]:
@@ -96,7 +106,11 @@ def run(ctx: Context, args: list[str]) -> None:
     actions_text = read_text(actions_path(project))
     if not idea_text or not actions_text:
         raise UsageError("The skill needs IDEA.md and ACTIONS.md. Run /idea and /actionable first.")
-    sources = [(p, e) for p, e in collect(project) if e["verdict"] in SOURCE_VERDICTS]
+    evaluated = collect(project)
+    min_score = ctx.settings.get_score(THRESHOLD_KEY)
+    sources, _ = select_sources(evaluated, min_score)
+    if not sources:
+        raise UsageError(no_sources_message(min_score, THRESHOLD_KEY))
     references = ["references/IDEA.md", "references/ACTIONS.md"]
     references += [f"references/{paper['id']}.md" for paper, _ in sources]
     blocks = [
@@ -130,4 +144,7 @@ def run(ctx: Context, args: list[str]) -> None:
             reference_text(summary_text, evaluation), encoding="utf-8"
         )
     ctx.write(f"Wrote {project.relative(folder)}/ with {len(references)} reference files.")
+    message = below_threshold_message(evaluated, min_score)
+    if message:
+        ctx.write(message)
     ctx.write("Copy the folder to .claude/skills/ of a repository to use it in Claude Code.")

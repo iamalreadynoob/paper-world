@@ -117,8 +117,7 @@ def check(
     Args:
         data: Action data, with or without ``metadata``.
         criteria_ids: Criterion ids of ``IDEA.md``, or None to skip the check.
-        source_ids: Ids of the papers with the verdict ``adopt`` or ``maybe``,
-            or None to skip the check.
+        source_ids: Ids of the source papers, or None to skip the check.
         known_ids: Ids of all evaluated papers, or None to skip the check.
 
     Returns:
@@ -136,7 +135,7 @@ def check(
             errors.append(f"synthesis[{index}]: the text must not end with ']'")
         if source_ids is not None:
             errors.extend(
-                f"synthesis[{index}]: {source} is not a paper with the verdict adopt or maybe"
+                f"synthesis[{index}]: {source} is not a source paper"
                 for source in item["sources"]
                 if source not in source_ids
             )
@@ -149,7 +148,7 @@ def check(
             )
         if source_ids is not None:
             errors.extend(
-                f"{action['id']}: {source} is not a paper with the verdict adopt or maybe"
+                f"{action['id']}: {source} is not a source paper"
                 for source in action["sources"]
                 if source not in source_ids
             )
