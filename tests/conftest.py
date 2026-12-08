@@ -83,9 +83,8 @@ def idea_answer(title: str = "Cheap RAG evaluation") -> dict:
     }
 
 
-def queries_answer(prefix: str = "rag eval", title: str = "Cheap RAG evaluation") -> dict:
+def queries_answer(prefix: str = "rag eval", first: int = 1) -> dict:
     return {
-        "title": title,
         "queries": [
             {
                 "id": f"Q{n}",
@@ -93,7 +92,7 @@ def queries_answer(prefix: str = "rag eval", title: str = "Cheap RAG evaluation"
                 "arxiv_query": f'abs:"{prefix} {n}" AND cat:cs.CL',
                 "criteria": ["C1"],
             }
-            for n in range(1, 11)
+            for n in range(first, first + 10)
         ],
     }
 

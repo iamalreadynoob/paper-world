@@ -1,14 +1,15 @@
 """Write the messages that go to the model for each document and mode.
 
 The document kinds are ``idea``, ``queries``, ``summary``, ``evaluation``,
-``actions`` and ``skill``. The modes are ``create``, ``edit`` and ``clear``.
+``actions`` and ``skill``. The modes are ``create``, ``edit``, ``clear``
+and ``append``.
 """
 
 from __future__ import annotations
 
 from paperworld.errors import UsageError
 
-MODES: tuple[str, ...] = ("create", "edit", "clear")
+MODES: tuple[str, ...] = ("create", "edit", "clear", "append")
 
 SYSTEM: str = (
     "You are a research assistant that turns papers into knowledge a builder can act on.\n"
@@ -31,8 +32,8 @@ GUIDES: dict[str, str] = {
         "what a paper must show to be useful for this project. A name has no ':'.\n"
     ),
     "queries": (
-        "Task: write exactly 10 different search queries for scientific papers.\n"
-        "- ids Q1 to Q10 in order.\n"
+        "Task: write different search queries for scientific papers.\n"
+        "- ids: Q1, Q2, ... in order. A new document has exactly 10 queries, Q1 to Q10.\n"
         "- text: a plain-language query.\n"
         "- arxiv_query: the same need in arXiv API syntax, with field prefixes such as "
         "ti:, abs:, cat: and AND/OR/ANDNOT, phrases in double quotes, no backticks.\n"
@@ -40,7 +41,6 @@ GUIDES: dict[str, str] = {
         "when there is no idea.\n"
         "- Cover different angles: methods, evaluations, surveys, failure cases, "
         "related fields.\n"
-        "- title: the title of the idea, or a short name of the request.\n"
     ),
     "summary": (
         "Task: summarize one paper in the shortest form that a builder can act on.\n"
@@ -98,6 +98,12 @@ CLEAR_RULE: str = (
     "Return the full document as JSON."
 )
 
+APPEND_RULE: str = (
+    "Write only new items that the current document does not have. Do not repeat its "
+    "items: use new wording and new angles, while the facts stay true to the inputs. "
+    "Return only the new items as JSON, in the same structure."
+)
+
 
 def build_messages(
     kind: str,
@@ -112,8 +118,10 @@ def build_messages(
         kind: Document kind, a key of ``GUIDES``.
         mode: Mode, from ``MODES``.
         inputs: Input text: the user text and the project files.
-        current: Current document as JSON text, for ``edit`` and ``clear``.
-        instruction: Change request of the user, for ``edit``.
+        current: Current document as JSON text, for ``edit``, ``clear`` and
+            ``append``.
+        instruction: Change request of the user, for ``edit``, or the request
+            for new items, for ``append``.
 
     Returns:
         A list with the system message and the user message.
@@ -126,10 +134,10 @@ def build_messages(
         errors.append(f"unknown document kind {kind!r}")
     if mode not in MODES:
         errors.append(f"unknown mode {mode!r}")
-    if mode in ("edit", "clear") and current is None:
+    if mode in ("edit", "clear", "append") and current is None:
         errors.append(f"mode {mode} needs the current document")
-    if mode == "edit" and not instruction:
-        errors.append("mode edit needs a change request")
+    if mode in ("edit", "append") and not instruction:
+        errors.append(f"mode {mode} needs a request")
     if errors:
         raise UsageError("; ".join(errors))
 
@@ -141,6 +149,11 @@ def build_messages(
         )
     elif mode == "clear":
         user += f"\n\nEarlier version (JSON), do not repeat it:\n{current}\n\n" + CLEAR_RULE
+    elif mode == "append":
+        user += (
+            f"\n\nCurrent document (JSON), do not repeat its items:\n{current}\n\n"
+            f"Request:\n{instruction}\n\n" + APPEND_RULE
+        )
     return [
         {"role": "system", "content": SYSTEM + "\n" + GUIDES[kind]},
         {"role": "user", "content": user},

@@ -1,12 +1,20 @@
 """Tests for settings, the model retry loop and the arXiv helpers."""
 
+import re
+
 import pytest
 
-from conftest import FakeLLM
+from conftest import FakeLLM, actions_answer, evaluation_answer, idea_answer, summary_answer
+from paperworld.commands.actionable import actions_card
+from paperworld.commands.evaluate import evaluation_card
+from paperworld.commands.extract import summary_card
+from paperworld.commands.idea import idea_card
 from paperworld.config import Settings
 from paperworld.errors import FormatError, UsageError
 from paperworld.llm import generate, parse_json_reply
 from paperworld.sources import arxiv, resolve
+from paperworld.store import Store
+from paperworld.textui import format_card
 
 ATOM = """<?xml version="1.0" encoding="UTF-8"?>
 <feed xmlns="http://www.w3.org/2005/Atom">
@@ -146,3 +154,115 @@ def test_add_local_pdf_and_attach(project, tmp_path, monkeypatch):
     assert attached["status"] == "ready"
     with pytest.raises(UsageError, match="already"):
         resolve.add_reference(project, "10.1000/xyz-1")
+
+
+def test_store_counts_tokens_after_a_call(tmp_path):
+    store = Store(tmp_path / "s.db")
+    assert store.last_llm_call() == 0
+    assert store.llm_tokens_since(0) == 0
+    store.log_llm_call("idea", "m", 10, 5)
+    first = store.last_llm_call()
+    store.log_llm_call("idea", "m", 100, 20)
+    store.log_llm_call("query", "m", 1, 1)
+    assert store.llm_tokens_since(first) == 122
+    assert store.llm_tokens_since(0) == 137
+    store.close()
+
+
+def test_card_lines_have_the_same_width():
+    sections = [
+        ("Problem", [("", "word " * 40)]),
+        ("Criteria", [("C1  ", "a long criterion text " * 5), ("C2  ", "short")]),
+    ]
+    plain = format_card(["Title", "meta line"], sections, "Footer text.", 50, color=False)
+    lines = plain.split("\n")
+    assert all(len(line) == 50 for line in lines)
+    assert lines[0].startswith("╭") and lines[-1].startswith("╰")
+    assert "│ PROBLEM" in plain and "│ C1  a long" in plain and "│     criterion" in plain
+    colored = format_card(["Title", "meta line"], sections, "Footer text.", 50, color=True)
+    assert re.sub(r"\x1b\[[0-9;]*m", "", colored) == plain
+    assert "\x1b[1;38;2;224;195;255mPROBLEM" in colored
+
+
+def test_idea_card_footer_counts_open_questions():
+    data = idea_answer()
+    data["metadata"] = {
+        "format_version": 1,
+        "models": ["m"],
+        "tokens": 1234,
+        "created": "2026-12-08 14:02 UTC",
+        "updated": "2026-12-08 14:02 UTC",
+    }
+    card = idea_card(data, 60, color=False)
+    assert "Format v1 · m · 1,234 tokens" in card
+    assert "You have 1 open question. View it with /idea questions." in card
+    assert "Which judge model" not in card
+    data["open_questions"] = []
+    assert "No open questions." in idea_card(data, 60, color=False)
+
+
+def test_actions_card_lists_the_action_space():
+    data = actions_answer("arxiv-1")
+    second = dict(data["actions"][0], id="A2", title="Add a cost report", priority="low")
+    data["actions"].append(second)
+    data["metadata"] = {
+        "format_version": 1,
+        "models": ["m"],
+        "tokens": 99,
+        "created": "2026-12-08 14:02 UTC",
+        "updated": "2026-12-08 14:02 UTC",
+    }
+    card = actions_card(data, 70, color=False)
+    lines = card.split("\n")
+    assert all(len(line) == 70 for line in lines)
+    assert "│ Actions " in card and "Format v1 · m · 99 tokens" in card
+    assert "│ ACTION SPACE" in card
+    assert "│ A1  Build a claim-level judge" in card
+    assert "│     Priority high · Effort M · Criteria C1, C2" in card
+    assert "│     Sources: arxiv-1" in card
+    assert "│     How: Split answers into claims and judge each." in card
+    assert "│ CONFLICTS" in card and "│ None." in card
+    assert "2 actions: 1 high, 0 medium, 1 low priority." in card
+
+
+def test_summary_card():
+    data = summary_answer()
+    data.update(paper_id="arxiv-1", authors=["Ada", "Alan"], year=2024, source="https://x/1")
+    data["metadata"] = {
+        "format_version": 1,
+        "models": ["m"],
+        "tokens": 2500,
+        "created": "2026-12-08 14:02 UTC",
+        "updated": "2026-12-08 14:02 UTC",
+    }
+    card = summary_card(data, 70, color=False)
+    assert all(len(line) == 70 for line in card.split("\n"))
+    assert "│ Ada, Alan · 2024" in card
+    assert "│ arxiv-1 · Format v1 · m · 2,500 tokens" in card
+    assert "│ TL;DR" in card and "│ REUSABLE TECHNIQUES" in card
+    assert "│   When to use: " in card
+    assert "│ Source: https://x/1" in card
+    data.update(authors=[], year=None, source="")
+    card = summary_card(data, 70, color=False)
+    assert "│ Unknown authors · unknown year" in card
+    assert "Source:" not in card
+
+
+def test_evaluation_card():
+    data = evaluation_answer()
+    data.update(paper_id="arxiv-1", title="Judging RAG")
+    data["metadata"] = {
+        "format_version": 1,
+        "models": ["m"],
+        "tokens": 1500,
+        "created": "2026-12-08 14:02 UTC",
+        "updated": "2026-12-08 14:02 UTC",
+    }
+    card = evaluation_card(data, 70, color=False)
+    assert all(len(line) == 70 for line in card.split("\n"))
+    assert "│ Evaluation: Judging RAG" in card
+    assert "│ Verdict adopt · Score 8/10" in card
+    assert "│ arxiv-1 · Format v1 · m · 1,500 tokens" in card
+    assert "│ C1  Fit 2/2: No labels." in card
+    assert "│ STRENGTHS FOR THIS IDEA" in card and "│ WHAT TO TAKE" in card
+    assert "│ Criteria fit: 5/6." in card

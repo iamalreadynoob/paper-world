@@ -1,5 +1,7 @@
 """A scripted shell session through the full workflow, with a fake model and a fake arXiv."""
 
+import copy
+
 from conftest import (
     FakeLLM,
     actions_answer,
@@ -9,6 +11,7 @@ from conftest import (
     queries_answer,
     summary_answer,
 )
+from paperworld.formats import idea as idea_format
 from paperworld.shell import Shell
 from paperworld.sources import arxiv
 
@@ -34,7 +37,7 @@ CANDIDATES = [
 ]
 
 
-def run_session(global_store, lines, llm):
+def run_session(global_store, lines, llm, factory=None):
     output: list[str] = []
     feed = iter(lines)
 
@@ -50,7 +53,7 @@ def run_session(global_store, lines, llm):
         global_store,
         read_line=read_line,
         write=output.append,
-        llm_factory=lambda settings, store: llm,
+        llm_factory=factory or (lambda settings, store: llm),
     )
     shell.run()
     return shell, "\n".join(output)
@@ -95,9 +98,13 @@ def test_full_workflow(global_store, tmp_path, monkeypatch):
         "/search Q1 --max 2",
         "/download 1",
         "/extract all",
+        "/extract 1 show",
+        "/extract all show now",
         "/evaluate all",
+        "/evaluate 1 show",
         "/papers",
         "/actionable",
+        "/actionable show",
         "/skill rag-guide",
         "/query clear",
         "/idea edit add the constraint: uses open models",
@@ -118,6 +125,16 @@ def test_full_workflow(global_store, tmp_path, monkeypatch):
     assert (root / "papers" / pid / "SUMMARY.md").is_file()
     assert (root / "papers" / pid / "EVALUATION.md").is_file()
     assert "adopt (8/10)" in out
+    assert "│ ACTION SPACE" in out
+    assert "│ REUSABLE TECHNIQUES" in out
+    assert "│ Verdict adopt · Score 8/10" in out
+    evaluation_text = (root / "papers" / pid / "EVALUATION.md").read_text()
+    assert "\n# Evaluation: Judging RAG\n\n## Metadata\n" in evaluation_text
+    assert "'show' takes no other words." in out
+    summary_text = (root / "papers" / pid / "SUMMARY.md").read_text()
+    assert "\n# Judging RAG\n\n## Metadata\n" in summary_text
+    assert "1 action: 1 high, 0 medium, 0 low priority." in out
+    assert (root / "ACTIONS.md").read_text().startswith("# Actions\n\n## Metadata\n")
 
     skill = root / "skills" / "rag-guide"
     assert (skill / "SKILL.md").read_text().startswith("---\nname: rag-guide\n")
@@ -250,3 +267,125 @@ def test_empty_lines_between_commands_and_output(global_store):
         "paperworld> /clear",
         "paperworld> /exit",
     ]
+
+
+def test_idea_show_questions_and_answer(global_store, tmp_path):
+    llm = FakeLLM()
+    first = idea_answer()
+    first["open_questions"] = ["Which judge model is enough?", "Is latency important?"]
+    answered = copy.deepcopy(first)
+    answered["constraints"].append("The judge model is Llama 3 8B")
+    answered["open_questions"] = ["Is latency important?"]
+    llm.queue("idea", first, first, answered)
+
+    def factory(settings, store):
+        class Client:
+            def complete_json(self, task, messages, schema_name, schema):
+                store.log_llm_call(task, settings.model_for(task), 100, 20)
+                return llm.complete_json(task, messages, schema_name, schema)
+
+        return Client()
+
+    lines = [
+        "p1",
+        "y",
+        "/idea show",
+        "/idea cheap rag evaluation",
+        "/idea show",
+        "/idea questions",
+        "/idea answer 3 no",
+        "/idea answer 1 Llama 3 8B is enough",
+        "/idea questions",
+        "/exit",
+        "/exit",
+    ]
+    _, out = run_session(global_store, lines, llm, factory)
+
+    assert "IDEA.md does not exist yet" in out
+    card = out[out.index("╭") : out.index("╯")]
+    assert "Cheap RAG evaluation" in card and "Llama" not in card
+    assert "You have 2 open questions. View them with /idea questions." in card
+    assert "Which judge model" not in card
+    assert "1. Which judge model is enough?\n2. Is latency important?" in out
+    assert "There is no open question 3. See /idea questions." in out
+    assert "Answered question 1. Open questions left: 1." in out
+    assert out.rstrip().split("Answered question 1.")[1].count("1. Is latency important?") == 1
+
+    answer_calls = [c for c in llm.calls if c["task"] == "idea"][1:]
+    assert (
+        'The user answers the open question "Which judge model is enough?" with: '
+        "Llama 3 8B is enough" in answer_calls[0]["messages"][1]["content"]
+    )
+    assert "still has the answered question" in answer_calls[1]["messages"][-1]["content"]
+
+    data = idea_format.parse((tmp_path / "projects" / "p1" / "IDEA.md").read_text())
+    assert data["open_questions"] == ["Is latency important?"]
+    assert "The judge model is Llama 3 8B" in data["constraints"]
+    meta = data["metadata"]
+    assert meta["models"] == ["test-model"]
+    assert meta["tokens"] == 3 * 120
+    assert meta["created"] <= meta["updated"]
+
+
+def test_idea_subcommands_take_no_extra_words(global_store):
+    llm = FakeLLM()
+    llm.queue("idea", idea_answer())
+    lines = [
+        "p1",
+        "y",
+        "/actionable show",
+        "/idea x",
+        "/idea show now",
+        "/idea questions all",
+        "/idea answer one",
+        "/exit",
+        "/exit",
+    ]
+    _, out = run_session(global_store, lines, llm)
+    assert "'show' takes no other words." in out
+    assert "'questions' takes no other words." in out
+    assert "Use /idea answer <n> <answer>." in out
+    assert "ACTIONS.md does not exist yet. Make it with /actionable." in out
+
+
+def test_query_appends_new_sets_with_dates(global_store, tmp_path):
+    from paperworld.formats import queries as queries_format
+
+    llm = FakeLLM()
+    llm.queue("idea", idea_answer())
+    repeated = queries_answer("more", first=11)
+    repeated["queries"][0]["arxiv_query"] = queries_answer()["queries"][0]["arxiv_query"]
+    llm.queue("query", queries_answer(), repeated, queries_answer("more", first=11))
+    lines = ["p1", "y", "/idea cheap rag", "/query", "/query more angles", "/exit", "/exit"]
+    _, out = run_session(global_store, lines, llm)
+
+    path = tmp_path / "projects" / "p1" / "QUERIES.md"
+    data = queries_format.parse(path.read_text())
+    assert [q["id"] for q in data["queries"]] == [f"Q{n}" for n in range(1, 21)]
+    assert data["queries"][0]["text"] == "rag eval angle 1"
+    assert data["queries"][10]["text"] == "more angle 11"
+    assert len(set(data["dates"].values())) == 1
+    assert data["metadata"]["models"] == ["test-model"]
+    assert "Added Q11 to Q20 to QUERIES.md:" in out
+    assert "Run one with /search Q11." in out
+    assert "Q1  rag eval angle 1" not in out.split("Added Q11")[1]
+
+    append_calls = [c for c in llm.calls if c["task"] == "query"][1:]
+    user = append_calls[0]["messages"][1]["content"]
+    assert "Write 10 new queries, with the ids Q11 to Q20." in user
+    assert "do not repeat its items" in user
+    assert "User request:\nmore angles" in user
+    assert "Q11: the arXiv query repeats" in append_calls[1]["messages"][-1]["content"]
+
+    # A hand-set old date survives an edit; the edited query keeps its id and date.
+    old_cell = "| C1 | " + data["dates"]["Q1"] + " |"
+    path.write_text(path.read_text().replace(old_cell, "| C1 | 2026-01-01 |", 1))
+    edited = {"queries": copy.deepcopy(data["queries"])}
+    edited["queries"][2]["text"] = "rag eval angle 3, narrower"
+    llm.queue("query", edited)
+    _, out = run_session(global_store, ["p1", "/query edit narrow Q3", "/exit", "/exit"], llm)
+    after = queries_format.parse(path.read_text())
+    assert after["dates"]["Q1"] == "2026-01-01"
+    assert after["queries"][2]["text"] == "rag eval angle 3, narrower"
+    assert len(after["queries"]) == 20
+    assert after["metadata"]["created"] == data["metadata"]["created"]

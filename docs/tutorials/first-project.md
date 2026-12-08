@@ -42,8 +42,23 @@ paperworld:rag-eval>
 paperworld:rag-eval> /idea I want a cheap way to evaluate retrieval-augmented generation answers without human labels
 ```
 
-Open `IDEA.md` in the project folder. Read the evaluation criteria at the end:
-the other steps use them. Ask for a change if something is wrong:
+Look at the idea as a card in the terminal, or open `IDEA.md` in the project
+folder. Read the evaluation criteria at the end: the other steps use them.
+
+```
+paperworld:rag-eval> /idea show
+```
+
+The card tells how many open questions the idea has. List them, and answer
+them one at a time. paperworld removes each answered question and updates the
+rest of the idea with your answer:
+
+```
+paperworld:rag-eval> /idea questions
+paperworld:rag-eval> /idea answer 1 we have one A100 GPU with 40 GB
+```
+
+Ask for a change if something is wrong:
 
 ```
 paperworld:rag-eval> /idea edit add a constraint: must run on a single GPU
@@ -61,7 +76,15 @@ paperworld:rag-eval> /download 1,2,4
 on arXiv and shows numbered candidates. `/download` saves the PDF files of
 the candidates you pick.
 
-If you do not like the queries, write a new set with no repeated query:
+To get more queries, run `/query` again, with an optional text. paperworld
+adds 10 new queries after the old ones, with no repeated query. Each query
+has the date when it was added:
+
+```
+paperworld:rag-eval> /query focus on judge models
+```
+
+If you do not like the queries at all, replace them with a new set:
 
 ```
 paperworld:rag-eval> /query clear
@@ -78,6 +101,17 @@ paperworld:rag-eval> /papers
 Each paper folder now has `SUMMARY.md` and `EVALUATION.md`. `/papers` shows
 the verdict of each paper: `adopt`, `maybe` or `skip`.
 
+Read a summary and an evaluation as cards in the terminal. Give the paper number from
+`/papers`, its id, or `all`:
+
+```
+paperworld:rag-eval> /extract 1 show
+paperworld:rag-eval> /evaluate 1 show
+```
+
+The evaluation card shows the verdict, the score, and the fit of the paper
+for each criterion of the idea.
+
 ## Turn the papers into actions
 
 ```
@@ -85,8 +119,12 @@ paperworld:rag-eval> /actionable
 ```
 
 `ACTIONS.md` combines the `adopt` and `maybe` papers into a short synthesis
-and a list of actions, each with a priority, an effort, and the papers it
-comes from.
+and an action space: a list of actions, each with a priority, an effort, and
+the papers it comes from. Look at them as a card in the terminal:
+
+```
+paperworld:rag-eval> /actionable show
+```
 
 ## Make the skill
 

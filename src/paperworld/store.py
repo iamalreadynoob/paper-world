@@ -288,3 +288,23 @@ class Store:
                 "VALUES (?, ?, ?, ?, ?)",
                 (task, model, prompt_tokens, completion_tokens, _now()),
             )
+
+    def last_llm_call(self) -> int:
+        """Return the id of the last model request, or 0."""
+        row = self.conn.execute("SELECT MAX(id) AS id FROM llm_calls").fetchone()
+        return row["id"] or 0
+
+    def llm_tokens_since(self, call_id: int) -> int:
+        """Return the tokens of the model requests after a request id.
+
+        Args:
+            call_id: Id of a request from ``last_llm_call``.
+
+        Returns:
+            The sum of the sent and the received tokens.
+        """
+        row = self.conn.execute(
+            "SELECT SUM(prompt_tokens + completion_tokens) AS tokens FROM llm_calls WHERE id > ?",
+            (call_id,),
+        ).fetchone()
+        return row["tokens"] or 0

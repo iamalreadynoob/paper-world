@@ -4,7 +4,10 @@ The model gives the keys of ``SCHEMA``. The code adds the paper metadata:
 ``paper_id``, ``authors``, ``year`` and ``source``. A key result has a
 ``claim`` and a ``value``. A technique has a ``name``, a ``how`` and a
 ``when``. The TL;DR has 3 sentences or fewer. The summary does not use the
-idea, so one summary is correct for all ideas.
+idea, so one summary is correct for all ideas. The code also writes
+``metadata`` with ``paperworld.formats.metadata``, in the ``Metadata``
+section after the title. The paper data stays in the front matter. The
+parser reads only the format version ``FORMAT_VERSION``.
 """
 
 from __future__ import annotations
@@ -12,6 +15,7 @@ from __future__ import annotations
 import re
 
 from paperworld.errors import FormatError
+from paperworld.formats import metadata
 from paperworld.formats.markdown import (
     expect_sections,
     join_frontmatter,
@@ -27,7 +31,9 @@ from paperworld.formats.markdown import (
 from paperworld.formats.schema import PAPER_ID, check_schema, text, text_list
 
 FILE_NAME: str = "SUMMARY.md"
+FORMAT_VERSION: int = 1
 SECTIONS: list[str] = [
+    "Metadata",
     "TL;DR",
     "Problem",
     "Method",
@@ -112,12 +118,13 @@ def check(data: dict) -> list[str]:
     """Return the errors of summary data.
 
     Args:
-        data: Full summary data.
+        data: Full summary data, with or without ``metadata``.
 
     Returns:
         One message for each error; an empty list when the data is correct.
     """
-    errors = check_schema(data, FULL_SCHEMA)
+    full = {key: value for key, value in data.items() if key != "metadata"}
+    errors = check_schema(full, FULL_SCHEMA)
     if errors:
         return errors
     sentences = re.findall(r"[.!?](?=\s|$)", data["tldr"])
@@ -138,10 +145,12 @@ def render(data: dict) -> str:
     """Write summary data as ``SUMMARY.md`` text.
 
     Args:
-        data: Full summary data.
+        data: Full summary data, with ``metadata``.
     """
     parts = [
         f"# {data['title']}",
+        "## Metadata",
+        metadata.render(data["metadata"]),
         "## TL;DR",
         data["tldr"],
         "## Problem",
@@ -207,6 +216,7 @@ def parse(text: str) -> dict:
             "key_results": results,
             "limitations": parse_bullets(part["Limitations"], "Limitations"),
             "techniques": techniques,
+            "metadata": metadata.parse(part["Metadata"], FORMAT_VERSION),
         }
     except ValueError as error:
         raise FormatError(FILE_NAME, [str(error)]) from error

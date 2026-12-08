@@ -1,8 +1,10 @@
-"""The ``/evaluate`` command: make, edit or clear ``EVALUATION.md`` of papers.
+"""The ``/evaluate`` command: make, edit, clear and show ``EVALUATION.md`` of papers.
 
 ``/evaluate <ids | all>`` evaluates the papers that have a summary and no
 evaluation. The evaluation compares the summary with the criteria of
-``IDEA.md``.
+``IDEA.md``. ``/evaluate <ids | all> show`` shows the evaluations as cards.
+Each write updates the metadata of ``EVALUATION.md``; ``/evaluate <id>
+clear`` keeps the time of creation and adds to the tokens.
 """
 
 from __future__ import annotations
@@ -10,8 +12,10 @@ from __future__ import annotations
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from paperworld import banner, textui
 from paperworld.commands.documents import (
     hash_text,
+    make_metadata,
     parse_mode,
     produce,
     read_document,
@@ -27,6 +31,8 @@ from paperworld.formats import idea as idea_format
 if TYPE_CHECKING:
     from paperworld.context import Context
     from paperworld.projects import Project
+
+TASK: str = "evaluate"
 
 
 def evaluation_path(project: Project, paper_id: str) -> Path:
@@ -84,6 +90,8 @@ def evaluate_one(ctx: Context, paper: dict, idea: dict, mode: str, instruction: 
     )
     criteria = idea_format.criteria_ids(idea)
     path = evaluation_path(project, pid)
+    previous = load_evaluation(project, pid)
+    first_call = project.store.last_llm_call()
     data = produce(
         ctx,
         "evaluation",
@@ -94,8 +102,45 @@ def evaluate_one(ctx: Context, paper: dict, idea: dict, mode: str, instruction: 
         lambda answer: evaluation_format.merge(answer, pid, summary["title"]),
         instruction=instruction,
     )
+    old = previous["metadata"] if previous else None
+    data["metadata"] = make_metadata(ctx, TASK, old, first_call, evaluation_format.FORMAT_VERSION)
     write_document(project, "evaluation", path, data, input_hash(project, pid) or "")
     ctx.write(f"{pid}: {data['verdict']} ({data['score']}/10), wrote {project.relative(path)}")
+
+
+def evaluation_card(data: dict, width: int, color: bool) -> str:
+    """Write evaluation data as a card for the terminal.
+
+    Args:
+        data: Evaluation data, with ``metadata``.
+        width: Width of the card, in characters.
+        color: True to add terminal colors.
+    """
+    meta = data["metadata"]
+    header = [
+        f"Evaluation: {data['title']}",
+        f"Verdict {data['verdict']} · Score {data['score']}/10",
+        f"{data['paper_id']} · Format v{meta['format_version']} · "
+        f"{', '.join(meta['models'])} · {meta['tokens']:,} tokens",
+        f"Created {meta['created']} · Updated {meta['updated']}",
+    ]
+
+    def bullets(items: list[str]) -> list[tuple[str, str]]:
+        return [("• ", item) for item in items] or [("", "None.")]
+
+    criteria = [
+        (f"{row['id']}  ", f"Fit {row['fit']}/2: {row['reason']}") for row in data["criteria"]
+    ]
+    sections = [
+        ("Verdict", [("", data["verdict_text"])]),
+        ("Criteria", criteria or [("", "None.")]),
+        ("Strengths for this idea", bullets(data["strengths"])),
+        ("Risks and gaps", bullets(data["risks"])),
+        ("What to take", bullets(data["take"])),
+    ]
+    total = sum(row["fit"] for row in data["criteria"])
+    footer = f"Criteria fit: {total}/{2 * len(data['criteria'])}."
+    return textui.format_card(header, sections, footer, width, color)
 
 
 def run(ctx: Context, args: list[str]) -> None:
@@ -103,17 +148,20 @@ def run(ctx: Context, args: list[str]) -> None:
 
     Args:
         ctx: Command context.
-        args: Paper selection, then the mode words.
+        args: Paper selection, then the mode words or ``show``.
     """
     from paperworld.commands.library import select_papers
 
     project = ctx.require_project()
     if not args:
         raise UsageError("Give the papers: /evaluate all, /evaluate 1,2, /evaluate <id> clear")
+    selected = select_papers(project, args[0])
+    if len(args) > 1 and args[1] == "show":
+        show_evaluations(ctx, selected, args[2:])
+        return
     idea = load_idea(project)
     if idea is None:
         raise UsageError("No IDEA.md yet. Run /idea first.")
-    selected = select_papers(project, args[0])
     mode, instruction = parse_mode(args[1:])
     if mode == "create" and instruction:
         raise UsageError("Unknown words after the papers. Use 'edit <request>' or 'clear'.")
@@ -129,3 +177,29 @@ def run(ctx: Context, args: list[str]) -> None:
             if len(selected) == 1:
                 raise
             ctx.write(f"{paper['id']}: Error: {error}")
+
+
+def show_evaluations(ctx: Context, papers: list[dict], args: list[str]) -> None:
+    """Show the evaluations of papers as cards.
+
+    Args:
+        ctx: Command context.
+        papers: Selected papers.
+        args: Words after ``show``.
+
+    Raises:
+        UsageError: There are other words, or the one selected paper has no
+            evaluation.
+    """
+    if args:
+        raise UsageError("'show' takes no other words.")
+    project = ctx.require_project()
+    for paper in papers:
+        data = load_evaluation(project, paper["id"])
+        if data is None:
+            message = f"{paper['id']} has no evaluation yet. Make it with /evaluate {paper['id']}."
+            if len(papers) == 1:
+                raise UsageError(message)
+            ctx.write(message)
+            continue
+        ctx.write(evaluation_card(data, textui.card_width(), banner.use_color()))

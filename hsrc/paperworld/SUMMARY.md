@@ -15,7 +15,7 @@ Run the paper agent: a shell with two levels, settings, project storage and a mo
 | `__init__.py` | file | Give the package version, the author and the release date of the version. |
 | `__main__.py` | file | Start the shell. |
 | `errors.py` | file | Define the errors that the shell shows to the user. |
-| `textui.py` | file | Format text tables for the shell output. |
+| `textui.py` | file | Format text tables and cards for the shell output. |
 | `banner.py` | file | Make the header that the shell shows when it starts. |
 | `config.py` | file | Find the value of each setting, and the source of the value. |
 | `store.py` | file | Keep settings, papers, candidates and file records in a SQLite file. |
@@ -47,7 +47,7 @@ Define the errors that the shell shows to the user.
 
 ### `textui.py`
 
-Format text tables for the shell output.
+Format text tables and cards for the shell output.
 
 ### `banner.py`
 

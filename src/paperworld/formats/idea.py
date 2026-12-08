@@ -1,9 +1,12 @@
 """The format of ``IDEA.md``.
 
-The data keys are ``title``, ``problem``, ``goal``, ``in_scope``,
-``out_of_scope``, ``constraints``, ``key_concepts``, ``open_questions`` and
-``criteria``. The criteria tell what a useful paper shows; the other
-documents refer to them by id (``C1``, ``C2``, ...).
+The data keys are ``title``, ``metadata``, ``problem``, ``goal``,
+``in_scope``, ``out_of_scope``, ``constraints``, ``key_concepts``,
+``open_questions`` and ``criteria``. The model gives all keys except
+``metadata``. The code writes ``metadata`` with
+``paperworld.formats.metadata``. The criteria tell what a useful paper
+shows; the other documents refer to them by id (``C1``, ``C2``, ...). The
+parser reads only the format version ``FORMAT_VERSION``.
 """
 
 from __future__ import annotations
@@ -11,6 +14,7 @@ from __future__ import annotations
 import re
 
 from paperworld.errors import FormatError
+from paperworld.formats import metadata
 from paperworld.formats.markdown import (
     expect_sections,
     match_line,
@@ -25,7 +29,9 @@ from paperworld.formats.markdown import (
 from paperworld.formats.schema import check_schema, text, text_list
 
 FILE_NAME: str = "IDEA.md"
+FORMAT_VERSION: int = 1
 SECTIONS: list[str] = [
+    "Metadata",
     "Problem",
     "Goal",
     "Scope",
@@ -100,12 +106,12 @@ def check(data: dict) -> list[str]:
     """Return the errors of idea data.
 
     Args:
-        data: Idea data.
+        data: Idea data, with or without ``metadata``.
 
     Returns:
         One message for each error; an empty list when the data is correct.
     """
-    errors = check_schema(data, SCHEMA)
+    errors = check_schema({key: value for key, value in data.items() if key != "metadata"}, SCHEMA)
     if errors:
         return errors
     ids = criteria_ids(data)
@@ -127,10 +133,12 @@ def render(data: dict) -> str:
     """Write idea data as ``IDEA.md`` text.
 
     Args:
-        data: Idea data.
+        data: Idea data, with ``metadata``.
     """
     parts = [
-        f"# Idea: {data['title']}",
+        f"# {data['title']}",
+        "## Metadata",
+        metadata.render(data["metadata"]),
         "## Problem",
         data["problem"],
         "## Goal",
@@ -165,7 +173,7 @@ def parse(text: str) -> dict:
     """
     try:
         _, body = split_frontmatter(text)
-        title, rest = parse_title(body, "Idea: ")
+        title, rest = parse_title(body, "")
         preamble, sections = split_sections(rest, 2)
         no_preamble(preamble, FILE_NAME)
         part = expect_sections(sections, SECTIONS)
@@ -186,6 +194,7 @@ def parse(text: str) -> dict:
             criteria.append({"id": cid, "name": name.strip(), "description": description})
         data = {
             "title": title,
+            "metadata": metadata.parse(part["Metadata"], FORMAT_VERSION),
             "problem": parse_paragraph(part["Problem"], "Problem"),
             "goal": parse_paragraph(part["Goal"], "Goal"),
             "in_scope": parse_bullets(scope["In scope"], "In scope"),

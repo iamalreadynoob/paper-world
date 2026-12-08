@@ -32,7 +32,15 @@ General rules:
 ## IDEA.md
 
 ```markdown
-# Idea: <title>
+# <title>
+
+## Metadata
+
+- **Format version**: 1
+- **Models**: <model>, <model>
+- **Tokens**: 12,345
+- **Created**: 2026-12-08 14:02 UTC
+- **Updated**: 2026-12-08 15:40 UTC
 
 ## Problem
 
@@ -71,19 +79,45 @@ General rules:
 
 - 3 to 7 criteria, numbered `C1`, `C2` and so on. A criterion name has no `:`.
 - At least one in-scope item, one out-of-scope item and one key concept.
+- paperworld writes the `Metadata` section, not the model:
+  - **Format version**: the version of the `IDEA.md` format. paperworld reads
+    only version 1.
+  - **Models**: all models that wrote or changed the file.
+  - **Tokens**: the total tokens of all model requests for the file, the
+    corrections included.
+  - **Created** and **Updated**: UTC times. `/idea clear` keeps the time of
+    creation.
 
 ## QUERIES.md
 
 ```markdown
-# Queries: <idea title>
+# Queries
 
-| # | Query | arXiv query | Criteria |
-| --- | --- | --- | --- |
-| Q1 | <plain text> | `abs:"..." AND cat:cs.LG` | C1, C3 |
+## Metadata
+
+- **Format version**: 1
+- **Models**: <model>, <model>
+- **Tokens**: 12,345
+- **Created**: 2026-12-08 14:02 UTC
+- **Updated**: 2026-12-08 15:40 UTC
+
+## Queries Table
+
+| # | Query | arXiv query | Criteria | Date |
+| --- | --- | --- | --- | --- |
+| Q1 | <plain text> | `abs:"..." AND cat:cs.LG` | C1, C3 | 2026-12-08 |
 ```
 
-- Exactly 10 rows, `Q1` to `Q10`, with no repeated query text.
+- The title is always `Queries`.
+- Each new set has 10 queries. `/query` adds a new set after the old queries,
+  so the ids go on: `Q11` to `Q20`, then `Q21` to `Q30`, and so on.
+- The ids are `Q1`, `Q2` and so on, in order. No query text and no arXiv
+  query repeats an earlier one.
 - Criteria are ids from `IDEA.md`, or `-`.
+- **Date** is the day when the query was added, in UTC. `/query edit` keeps
+  the dates.
+- The `Metadata` section follows the same rules as in `IDEA.md`. paperworld
+  reads only format version 1 of `QUERIES.md`.
 
 ## SUMMARY.md
 
@@ -98,6 +132,14 @@ source: https://arxiv.org/abs/2401.12345
 ---
 
 # <title>
+
+## Metadata
+
+- **Format version**: 1
+- **Models**: <model>, <model>
+- **Tokens**: 12,345
+- **Created**: 2026-12-08 14:02 UTC
+- **Updated**: 2026-12-08 15:40 UTC
 
 ## TL;DR
 
@@ -127,6 +169,8 @@ source: https://arxiv.org/abs/2401.12345
 - The summary does not depend on the idea.
 - The front matter comes from the paper metadata. The title line equals the
   front matter title.
+- The `Metadata` section follows the same rules as in `IDEA.md`. paperworld
+  reads only format version 1 of `SUMMARY.md`.
 
 ## EVALUATION.md
 
@@ -138,6 +182,14 @@ score: 8
 ---
 
 # Evaluation: <title>
+
+## Metadata
+
+- **Format version**: 1
+- **Models**: <model>, <model>
+- **Tokens**: 12,345
+- **Created**: 2026-12-08 14:02 UTC
+- **Updated**: 2026-12-08 15:40 UTC
 
 ## Verdict
 
@@ -164,17 +216,27 @@ score: 8
 
 - `verdict` is `adopt`, `maybe` or `skip`. `score` is 0 to 10.
 - One criteria row for each criterion of `IDEA.md`, in the same order.
+- The `Metadata` section follows the same rules as in `IDEA.md`. paperworld
+  reads only format version 1 of `EVALUATION.md`.
 
 ## ACTIONS.md
 
 ```markdown
-# Actions: <idea title>
+# Actions
+
+## Metadata
+
+- **Format version**: 1
+- **Models**: <model>, <model>
+- **Tokens**: 12,345
+- **Created**: 2026-12-08 14:02 UTC
+- **Updated**: 2026-12-08 15:40 UTC
 
 ## Synthesis
 
 - <finding across papers> [<paper id>, <paper id>]
 
-## Actions
+## Action Space
 
 ### A1: <imperative title>
 
@@ -198,6 +260,9 @@ score: 8
 - 1 to 10 synthesis items, each with at least one source.
 - `Priority` is `high`, `medium` or `low`. `Effort` is `S`, `M` or `L`.
 - Sources are papers with the verdict `adopt` or `maybe`.
+- The title is always `Actions`. The actions are in the `Action Space` section.
+- The `Metadata` section follows the same rules as in `IDEA.md`. paperworld
+  reads only format version 1 of `ACTIONS.md`.
 
 ## Skill folder
 

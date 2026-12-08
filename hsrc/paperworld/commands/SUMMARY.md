@@ -13,12 +13,12 @@ The slash commands of the shell.
 | --- | --- | --- |
 | `__init__.py` | file | Give the command tables of the selection level and of the project level. |
 | `documents.py` | file | The shared engine that makes, edits and clears the strict documents. |
-| `idea.py` | file | The `/idea` command: make, edit or clear `IDEA.md`. |
-| `query.py` | file | The `/query` command: make, edit or clear `QUERIES.md`. |
+| `idea.py` | file | The `/idea` command: make, edit, clear and show `IDEA.md`, and answer its open questions. |
+| `query.py` | file | The `/query` command: make, edit, clear and add to `QUERIES.md`. |
 | `library.py` | file | The `/search`, `/download`, `/add` and `/papers` commands. |
-| `extract.py` | file | The `/extract` command: make, edit or clear `SUMMARY.md` of papers. |
-| `evaluate.py` | file | The `/evaluate` command: make, edit or clear `EVALUATION.md` of papers. |
-| `actionable.py` | file | The `/actionable` command: make, edit or clear `ACTIONS.md`. |
+| `extract.py` | file | The `/extract` command: make, edit, clear and show `SUMMARY.md` of papers. |
+| `evaluate.py` | file | The `/evaluate` command: make, edit, clear and show `EVALUATION.md` of papers. |
+| `actionable.py` | file | The `/actionable` command: make, edit, clear and show `ACTIONS.md`. |
 | `skill.py` | file | The `/skill` command: make a Claude Code skill from the project files. |
 | `settings.py` | file | The `/set`, `/unset` and `/config` commands. |
 | `folder.py` | file | The `/open` command: open the project folder in the file manager of the system. |
@@ -39,13 +39,17 @@ The shared engine that makes, edits and clears the strict documents.
 
 ### `idea.py`
 
-The `/idea` command: make, edit or clear `IDEA.md`.
+The `/idea` command: make, edit, clear and show `IDEA.md`, and answer its open questions.
+
+- `/idea show` shows the idea as a card in the terminal.
+- `/idea questions` lists the open questions, and `/idea answer` answers one. The model then removes the question and updates the idea.
 
 ### `query.py`
 
-The `/query` command: make, edit or clear `QUERIES.md`.
+The `/query` command: make, edit, clear and add to `QUERIES.md`.
 
 - A new set of queries after `clear` has no query from the old set.
+- When `QUERIES.md` exists, `/query` adds 10 new queries after the old queries, each with the date when it was added.
 
 ### `library.py`
 
@@ -53,15 +57,15 @@ The `/search`, `/download`, `/add` and `/papers` commands.
 
 ### `extract.py`
 
-The `/extract` command: make, edit or clear `SUMMARY.md` of papers.
+The `/extract` command: make, edit, clear and show `SUMMARY.md` of papers.
 
 ### `evaluate.py`
 
-The `/evaluate` command: make, edit or clear `EVALUATION.md` of papers.
+The `/evaluate` command: make, edit, clear and show `EVALUATION.md` of papers.
 
 ### `actionable.py`
 
-The `/actionable` command: make, edit or clear `ACTIONS.md`.
+The `/actionable` command: make, edit, clear and show `ACTIONS.md`.
 
 - Use only the papers with the verdict `adopt` or `maybe`.
 

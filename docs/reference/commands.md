@@ -26,15 +26,21 @@ Prompt: `paperworld:<name>>`
 | Command | Result |
 | --- | --- |
 | `/idea <text>` | Write `IDEA.md` from your project description. |
-| `/query [<text>]` | Write `QUERIES.md`: 10 search queries from `IDEA.md` and the optional text. Without `IDEA.md`, the text is required. |
+| `/idea show` | Show `IDEA.md` as a card. The card gives the number of open questions, not the questions. |
+| `/idea questions` | Show the numbered open questions of `IDEA.md`. |
+| `/idea answer <n> <answer>` | Answer open question `n`. The model removes the question from `IDEA.md` and updates the other parts of the idea to agree with the answer. |
+| `/query [<text>]` | Write `QUERIES.md`: 10 search queries from `IDEA.md` and the optional text. Without `IDEA.md`, the text is required. When `QUERIES.md` exists, add 10 new queries after the old ones, with no repeated query. |
 | `/search <Qn \| text> [--max N] [--category C] [--since YEAR]` | Search arXiv with a query from `QUERIES.md` (`Q3`) or a text. Shows numbered candidates. |
 | `/download <n,n,...>` | Download the candidates with these numbers into the project. |
 | `/add <ref> [--kind pdf\|arxiv\|doi\|url]` | Add a paper from a local PDF, an arXiv id or link, a DOI or a URL. Without `--kind`, paperworld detects the kind. |
 | `/add <pdf> --to <id>` | Attach a local PDF file to a paper with the status `needs-pdf`. |
 | `/papers` | Show the papers, their PDF status, and the state of their summary and evaluation (`-`, `ok`, `stale`, or the verdict). |
 | `/extract <ids \| all>` | Write `papers/<id>/SUMMARY.md` for the papers. Existing summaries are skipped. |
+| `/extract <ids \| all> show` | Show the summaries of the papers as cards. |
 | `/evaluate <ids \| all>` | Write `papers/<id>/EVALUATION.md`: the paper judged against `IDEA.md`. |
+| `/evaluate <ids \| all> show` | Show the evaluations of the papers as cards. |
 | `/actionable` | Write `ACTIONS.md` from the papers with the verdict `adopt` or `maybe`. |
+| `/actionable show` | Show `ACTIONS.md` as a card: the synthesis, the action space, the conflicts and the papers not used, with the number of actions for each priority. |
 | `/skill [<name>]` | Write a Claude Code skill to `skills/<name>/`. |
 | `/set <key> <value> [--global]` | Change a project setting, or a global one with `--global`. |
 | `/unset <key> [--global]` | Remove a project setting, or a global one with `--global`. |
@@ -65,6 +71,7 @@ The five documents accept the same two requests:
   repeat the old version: new queries, new wording and new angles, with the
   facts unchanged. The old version is not kept.
 - A new document is made only when none exists. To replace one, use `edit` or
-  `clear`.
+  `clear`. `QUERIES.md` is different: `/query` adds 10 new queries to it, and
+  keeps the old queries. `/query clear` replaces all queries.
 - The `/clear` command is a different thing: it clears only the screen, and
   changes no document.

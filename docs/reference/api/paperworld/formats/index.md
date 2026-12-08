@@ -15,6 +15,7 @@ actions
 evaluation
 idea
 markdown
+metadata
 queries
 schema
 summary

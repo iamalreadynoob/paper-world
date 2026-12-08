@@ -3,12 +3,17 @@
 The model gives the keys of ``SCHEMA``. The code adds ``paper_id`` and
 ``title``. The verdict is ``adopt``, ``maybe`` or ``skip``; the score is a
 whole number from 0 to 10. The criteria table has one row for each criterion
-of ``IDEA.md``, in the same order, with a fit of 0, 1 or 2.
+of ``IDEA.md``, in the same order, with a fit of 0, 1 or 2. The code also
+writes ``metadata`` with ``paperworld.formats.metadata``, in the
+``Metadata`` section after the title. The paper id, the verdict and the score
+stay in the front matter. The parser reads only the format version
+``FORMAT_VERSION``.
 """
 
 from __future__ import annotations
 
 from paperworld.errors import FormatError
+from paperworld.formats import metadata
 from paperworld.formats.markdown import (
     expect_sections,
     join_frontmatter,
@@ -25,8 +30,10 @@ from paperworld.formats.markdown import (
 from paperworld.formats.schema import PAPER_ID, check_schema, text, text_list
 
 FILE_NAME: str = "EVALUATION.md"
+FORMAT_VERSION: int = 1
 VERDICTS: tuple[str, ...] = ("adopt", "maybe", "skip")
 SECTIONS: list[str] = [
+    "Metadata",
     "Verdict",
     "Criteria",
     "Strengths for this idea",
@@ -96,13 +103,14 @@ def check(data: dict, criteria_ids: list[str] | None = None) -> list[str]:
     """Return the errors of evaluation data.
 
     Args:
-        data: Full evaluation data.
+        data: Full evaluation data, with or without ``metadata``.
         criteria_ids: Criterion ids of ``IDEA.md``, or None to skip the check.
 
     Returns:
         One message for each error; an empty list when the data is correct.
     """
-    errors = check_schema(data, FULL_SCHEMA)
+    full = {key: value for key, value in data.items() if key != "metadata"}
+    errors = check_schema(full, FULL_SCHEMA)
     if errors:
         return errors
     ids = [row["id"] for row in data["criteria"]]
@@ -120,11 +128,13 @@ def render(data: dict) -> str:
     """Write evaluation data as ``EVALUATION.md`` text.
 
     Args:
-        data: Full evaluation data.
+        data: Full evaluation data, with ``metadata``.
     """
     rows = [[row["id"], str(row["fit"]), row["reason"]] for row in data["criteria"]]
     parts = [
         f"# Evaluation: {data['title']}",
+        "## Metadata",
+        metadata.render(data["metadata"]),
         "## Verdict",
         data["verdict_text"],
         "## Criteria",
@@ -172,6 +182,7 @@ def parse(text: str) -> dict:
             "strengths": parse_bullets(part["Strengths for this idea"], "Strengths for this idea"),
             "risks": parse_bullets(part["Risks and gaps"], "Risks and gaps"),
             "take": parse_bullets(part["What to take"], "What to take"),
+            "metadata": metadata.parse(part["Metadata"], FORMAT_VERSION),
         }
     except ValueError as error:
         raise FormatError(FILE_NAME, [str(error)]) from error

@@ -6,6 +6,11 @@
 - ``clear`` makes the document again from the same inputs. The model gets the
   old document once, as content that it must not repeat. Then the new
   document replaces the old one.
+- ``append`` sends the current document and a request for new items. The
+  model gives only the new items, which must not repeat the current items.
+  The command adds them to the document.
+- ``make_metadata`` gives the metadata of a document: the models, the total
+  tokens, and the times of creation and of the last update.
 
 The engine records a hash of the inputs of each document, so that
 ``/papers`` can show stale documents.
@@ -18,12 +23,13 @@ import json
 import os
 import tempfile
 from collections.abc import Callable
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from paperworld import llm, prompts
 from paperworld.errors import UsageError
-from paperworld.formats import get_format
+from paperworld.formats import get_format, metadata
 from paperworld.formats.markdown import flatten_text
 
 if TYPE_CHECKING:
@@ -122,19 +128,20 @@ def produce(
     Args:
         ctx: Command context.
         kind: Document kind.
-        mode: ``create``, ``edit`` or ``clear``.
+        mode: ``create``, ``edit``, ``clear`` or ``append``.
         path: Document file.
         inputs: Input text for the model.
         check: Function that returns the errors of the full data.
         merge: Function that adds the known data to the model answer.
-        instruction: Change request, for ``edit``.
+        instruction: Change request, for ``edit``, or the request for new
+            items, for ``append``.
 
     Returns:
         The full document data.
 
     Raises:
         UsageError: The document exists for ``create``, or is missing for
-            ``edit`` and ``clear``.
+            ``edit``, ``clear`` and ``append``.
         FormatError: The model gave no correct answer.
     """
     fmt = get_format(kind)
@@ -185,6 +192,35 @@ def write_document(project: Project, kind: str, path: Path, data: dict, input_ha
         file.write(text)
     os.replace(temp, path)
     project.store.record_artifact(project.relative(path), kind, input_hash)
+
+
+def make_metadata(
+    ctx: Context, task: str, previous: dict | None, first_call: int, version: int
+) -> dict:
+    """Return the metadata of a document after a write.
+
+    Args:
+        ctx: Command context.
+        task: Model task of the document.
+        previous: Metadata of the old document, or None for a new document.
+        first_call: Id from ``Store.last_llm_call`` before the model requests.
+        version: Format version of the document.
+    """
+    project = ctx.require_project()
+    empty: dict[str, Any] = {"models": [], "tokens": 0, "created": None}
+    old = previous or empty
+    models = list(old["models"])
+    model = ctx.settings.model_for(task)
+    if model not in models:
+        models.append(model)
+    now = datetime.now(UTC).strftime(metadata.TIME_FORMAT)
+    return {
+        "format_version": version,
+        "models": models,
+        "tokens": old["tokens"] + project.store.llm_tokens_since(first_call),
+        "created": old["created"] or now,
+        "updated": now,
+    }
 
 
 def artifact_state(project: Project, path: Path, input_hash: str | None) -> str:

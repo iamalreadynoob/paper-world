@@ -1,6 +1,10 @@
 """The format of ``ACTIONS.md``.
 
-The model gives the keys of ``SCHEMA``. The code adds the idea ``title``.
+The data keys are ``synthesis``, ``actions``, ``conflicts``, ``not_used`` and
+``metadata``. The model gives the keys of ``SCHEMA``. The code writes
+``metadata`` with ``paperworld.formats.metadata``. The title is always
+``Actions``. The actions are in the ``Action Space`` section. The parser
+reads only the format version ``FORMAT_VERSION``.
 A synthesis item has a ``text`` and a list of ``sources``. An action has an
 ``id``, a ``title``, a ``priority``, an ``effort``, lists of ``criteria`` and
 ``sources``, a ``why``, a ``how`` and a ``comment``. A not-used item has a
@@ -13,6 +17,7 @@ import re
 from typing import Any
 
 from paperworld.errors import FormatError
+from paperworld.formats import metadata
 from paperworld.formats.markdown import (
     expect_sections,
     match_line,
@@ -27,7 +32,9 @@ from paperworld.formats.markdown import (
 from paperworld.formats.schema import PAPER_ID, check_schema, text, text_list
 
 FILE_NAME: str = "ACTIONS.md"
-SECTIONS: list[str] = ["Synthesis", "Actions", "Conflicts", "Not used"]
+FORMAT_VERSION: int = 1
+TITLE: str = "Actions"
+SECTIONS: list[str] = ["Metadata", "Synthesis", "Action Space", "Conflicts", "Not used"]
 FIELDS: list[tuple[str, str]] = [
     ("Priority", "priority"),
     ("Effort", "effort"),
@@ -95,31 +102,8 @@ SCHEMA: dict = {
         },
     },
 }
-FULL_SCHEMA: dict = {
-    "type": "object",
-    "additionalProperties": False,
-    "required": ["title", *SCHEMA["required"]],
-    "properties": {"title": text(200), **SCHEMA["properties"]},
-}
 SYNTHESIS_LINE: re.Pattern[str] = re.compile(r"(.+) \[([^\[\]]+)\]")
 ACTION_HEADER: re.Pattern[str] = re.compile(r"(A\d+): (.+)")
-
-
-def merge(data: dict, title: str) -> dict:
-    """Add the idea title to the model answer.
-
-    Args:
-        data: Model answer.
-        title: Title of the idea.
-
-    Returns:
-        The full data in the order of ``FULL_SCHEMA``.
-    """
-    full = {"title": title}
-    for key in SCHEMA["properties"]:
-        if key in data:
-            full[key] = data[key]
-    return full
 
 
 def check(
@@ -131,7 +115,7 @@ def check(
     """Return the errors of action data.
 
     Args:
-        data: Full action data.
+        data: Action data, with or without ``metadata``.
         criteria_ids: Criterion ids of ``IDEA.md``, or None to skip the check.
         source_ids: Ids of the papers with the verdict ``adopt`` or ``maybe``,
             or None to skip the check.
@@ -140,7 +124,7 @@ def check(
     Returns:
         One message for each error; an empty list when the data is correct.
     """
-    errors = check_schema(data, FULL_SCHEMA)
+    errors = check_schema({key: value for key, value in data.items() if key != "metadata"}, SCHEMA)
     if errors:
         return errors
     ids = [action["id"] for action in data["actions"]]
@@ -182,7 +166,7 @@ def render(data: dict) -> str:
     """Write action data as ``ACTIONS.md`` text.
 
     Args:
-        data: Full action data.
+        data: Action data, with ``metadata``.
     """
     synthesis = render_bullets(
         [f"{item['text']} [{', '.join(item['sources'])}]" for item in data["synthesis"]]
@@ -197,10 +181,12 @@ def render(data: dict) -> str:
             bullets.append(f"{label}: {value}")
         actions.append(f"### {action['id']}: {action['title']}\n\n{render_bullets(bullets)}")
     parts = [
-        f"# Actions: {data['title']}",
+        f"# {TITLE}",
+        "## Metadata",
+        metadata.render(data["metadata"]),
         "## Synthesis",
         synthesis,
-        "## Actions",
+        "## Action Space",
         *actions,
         "## Conflicts",
         render_bullets(data["conflicts"]),
@@ -221,7 +207,9 @@ def parse(text: str) -> dict:
     """
     try:
         _, body = split_frontmatter(text)
-        title, rest = parse_title(body, "Actions: ")
+        title, rest = parse_title(body, "")
+        if title != TITLE:
+            raise ValueError(f"the first line must be '# {TITLE}'")
         preamble, sections = split_sections(rest, 2)
         no_preamble(preamble, FILE_NAME)
         part = expect_sections(sections, SECTIONS)
@@ -229,12 +217,12 @@ def parse(text: str) -> dict:
         for item in parse_bullets(part["Synthesis"], "Synthesis"):
             finding, sources = match_line(SYNTHESIS_LINE, item, "Synthesis", "finding [id, id]")
             synthesis.append({"text": finding, "sources": split_list(sources)})
-        action_preamble, action_sections = split_sections(part["Actions"], 3)
-        no_preamble(action_preamble, "section 'Actions'")
+        action_preamble, action_sections = split_sections(part["Action Space"], 3)
+        no_preamble(action_preamble, "section 'Action Space'")
         actions = []
         labels = [label for label, _ in FIELDS]
         for header, action_body in action_sections:
-            aid, action_title = match_line(ACTION_HEADER, header, "Actions", "A1: title")
+            aid, action_title = match_line(ACTION_HEADER, header, "Action Space", "A1: title")
             bullets = parse_bullets(action_body, header)
             found = [bullet.split(": ", 1)[0] for bullet in bullets]
             if found != labels or any(": " not in bullet for bullet in bullets):
@@ -253,11 +241,11 @@ def parse(text: str) -> dict:
             paper_id, reason = item.split(": ", 1)
             not_used.append({"paper_id": paper_id, "reason": reason})
         data = {
-            "title": title,
             "synthesis": synthesis,
             "actions": actions,
             "conflicts": parse_bullets(part["Conflicts"], "Conflicts"),
             "not_used": not_used,
+            "metadata": metadata.parse(part["Metadata"], FORMAT_VERSION),
         }
     except ValueError as error:
         raise FormatError(FILE_NAME, [str(error)]) from error

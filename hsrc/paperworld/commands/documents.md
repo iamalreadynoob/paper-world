@@ -5,6 +5,8 @@ The shared engine that makes, edits and clears the strict documents.
 - `create` makes a document that does not exist.
 - `edit` sends the current document and the change request. The model changes only the asked parts.
 - `clear` makes the document again from the same inputs. The model gets the old document once, as content that it must not repeat. Then the new document replaces the old document.
+- `append` sends the current document and a request for new items. The model gives only the new items, which must not repeat the current items. The command adds them to the document.
+- `make_metadata` gives the metadata of a document: the models, the total tokens, and the times of creation and of the last update.
 - The engine records a hash of the inputs of each document. `/papers` uses the hash to show stale documents.
 
 ## Module
@@ -25,6 +27,7 @@ The shared engine that makes, edits and clears the strict documents.
 | `read_document` | public | dict \| None | Read and check a document file, or return None |
 | `produce` | public | dict | Get the data of a document from the model, for one mode |
 | `write_document` | public | None | Write a document file and record its input hash |
+| `make_metadata` | public | dict | Return the metadata of a document after a write |
 | `artifact_state` | public | str | Tell if a document is missing, current or stale |
 
 ### `parse_mode`
@@ -91,17 +94,17 @@ The shared engine that makes, edits and clears the strict documents.
 | --- | --- | --- | --- |
 | `ctx` | Context | Command context | - |
 | `kind` | str | Document kind | - |
-| `mode` | str | `create`, `edit` or `clear` | - |
+| `mode` | str | `create`, `edit`, `clear` or `append` | - |
 | `path` | Path | Document file | - |
 | `inputs` | str | Input text for the model | - |
 | `check` | Callable[[dict], list[str]] | Function that returns the errors of the full data | - |
 | `merge` | Callable[[dict], dict] \| None | Function that adds the known data to the model answer | `None` |
-| `instruction` | str \| None | Change request, for `edit` | `None` |
+| `instruction` | str \| None | Change request, for `edit`, or the request for new items, for `append` | `None` |
 
 #### Instructions
 
 1. If `mode` is `create`, @GUARD(`path` does not exist, `UsageError`: use `edit` or `clear`).
-2. If `mode` is `edit` or `clear`:
+2. If `mode` is `edit`, `clear` or `append`:
    1. Read the current data with `read_document`. @GUARD(the data is not None, `UsageError`: make the document first).
    2. Keep only the keys of the `SCHEMA` of the format, and write them as JSON text.
 3. Get the messages from `paperworld.prompts.build_messages` with `kind`, `mode`, `inputs`, the JSON text and `instruction`.
@@ -125,6 +128,27 @@ The shared engine that makes, edits and clears the strict documents.
 
 1. Write the text from the `render` function of the format with @SAVE_FILE(text, `path`, text).
 2. Record `path`, `kind` and `input_hash` with `Store.record_artifact`.
+
+### `make_metadata`
+
+#### Arguments
+
+| Name | Type | Description | Value |
+| --- | --- | --- | --- |
+| `ctx` | Context | Command context | - |
+| `task` | str | Model task of the document | - |
+| `previous` | dict \| None | Metadata of the old document, or None for a new document | - |
+| `first_call` | int | Id from `Store.last_llm_call` before the model requests | - |
+| `version` | int | Format version of the document | - |
+
+#### Instructions
+
+1. Get the project with `Context.require_project`.
+2. Start from `previous`. If `previous` is None, start with no models, 0 tokens and no time of creation.
+3. Add the model of `task` from `Settings.model_for` to the models, if the models do not have it.
+4. Add the tokens from `Store.llm_tokens_since` with `first_call`.
+5. Write the current UTC time with `paperworld.formats.metadata.TIME_FORMAT`. Set `updated` to this time. If there is no time of creation, set `created` to this time.
+6. Return the metadata, with `version` as the format version.
 
 ### `artifact_state`
 

@@ -77,6 +77,8 @@ Read and write the tables of one SQLite file.
 | `record_artifact` | public | None | Record the input hash of a written file |
 | `get_artifact` | public | dict \| None | Return the record of a written file, or None |
 | `log_llm_call` | public | None | Record one model request and its token counts |
+| `last_llm_call` | public | int | Return the id of the last model request, or 0 |
+| `llm_tokens_since` | public | int | Return the tokens of the model requests after a request id |
 
 ### `__init__`
 
@@ -290,3 +292,25 @@ None.
 
 1. @DB_WRITE:
    1. Insert the values and the current UTC time in `llm_calls`.
+
+### `last_llm_call`
+
+#### Arguments
+
+None.
+
+#### Instructions
+
+1. Return the largest `id` from @DB_READ(`SELECT MAX(id) FROM llm_calls`, []). If the table is empty, return 0.
+
+### `llm_tokens_since`
+
+#### Arguments
+
+| Name | Type | Description | Value |
+| --- | --- | --- | --- |
+| `call_id` | int | Id of a request from `Store.last_llm_call` | - |
+
+#### Instructions
+
+1. Return the sum of `prompt_tokens` and `completion_tokens` from @DB_READ(`SELECT ... FROM llm_calls WHERE id > ?`, [`call_id`]). If there are no rows, return 0.

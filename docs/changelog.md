@@ -22,4 +22,15 @@ uses [Semantic Versioning](https://semver.org/).
 - `/open` opens the folder of the open project in the file manager of your system.
 - A start header: a pixel art purple document with an orbital ring, next to the title `PAPER WORLD` in pixel letters, with the version, the author and the release date below them. Set `NO_COLOR` to show it without colors.
 - An empty line separates the header, each command and its output, so the shell is easier to read.
+- `/idea show` shows `IDEA.md` as a card in the terminal. The card gives the number of open questions, not the questions.
+- `/idea questions` lists the open questions of `IDEA.md`, and `/idea answer <n> <answer>` answers one. The model removes the answered question and updates the rest of the idea.
+- `IDEA.md` has a `Metadata` section after the title: the format version, the models, the total tokens, and the times of creation and of the last update.
+- `/query` adds 10 new queries to an existing `QUERIES.md` and keeps the old ones. Each query has a `Date` column with the day when it was added.
+- `QUERIES.md` has the title `Queries` and the same `Metadata` section as `IDEA.md`.
+- `/actionable show` shows `ACTIONS.md` as a card in the terminal.
+- `ACTIONS.md` has the title `Actions`, the same `Metadata` section as `IDEA.md`, and the actions in the `Action Space` section.
+- `/extract <ids | all> show` shows paper summaries as cards in the terminal.
+- `SUMMARY.md` has the same `Metadata` section as `IDEA.md`, after the title. The paper data stays in the front matter.
+- `/evaluate <ids | all> show` shows paper evaluations as cards in the terminal.
+- `EVALUATION.md` has the same `Metadata` section as `IDEA.md`, after the title. The paper id, the verdict and the score stay in the front matter.
 - Pre-commit hooks in `.pre-commit-config.yaml`: ruff (lint and format), mypy, semgrep and gitleaks. Ruff and mypy settings are in `pyproject.toml`, and the tools are in the `dev` extra.
