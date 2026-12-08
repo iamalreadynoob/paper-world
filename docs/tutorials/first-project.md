@@ -30,7 +30,9 @@ Type a name. paperworld asks before it creates the project:
 ```
 paperworld> rag-eval
 Create project "rag-eval"? [y/N] y
+
 Opened project rag-eval.
+
 paperworld:rag-eval>
 ```
 

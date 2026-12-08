@@ -1,7 +1,8 @@
 # Shell commands
 
 Start the shell with `paperworld` (or `python -m paperworld`). The shell has
-two levels. The prompt shows where you are.
+two levels. The prompt shows where you are. An empty line separates each
+command from its output, and the output from the next prompt.
 
 ## Selection level
 

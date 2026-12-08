@@ -2,7 +2,9 @@
 
 At the selection level, a text that is not a command opens the project with
 that name or number. At the project level, ``/exit`` goes back to the
-selection level. At the selection level, ``/exit`` stops the shell.
+selection level. At the selection level, ``/exit`` stops the shell. An empty
+line separates the output from the prompt lines, so each command and its
+output are easy to read.
 """
 
 from __future__ import annotations
@@ -84,16 +86,18 @@ class Shell:
         self.banner = banner
         self.project: projects.Project | None = None
         self.running = True
+        self.last = ""
 
     def run(self) -> None:
         """Read and run commands until the shell stops."""
         if self.banner:
-            self.write(self.banner)
-        self.write("paperworld: type a project name to open or create it, /list, or /help.")
+            self.show(self.banner)
+            self.write("")
+        self.show("paperworld: type a project name to open or create it, /list, or /help.")
         try:
             while self.running:
                 try:
-                    line = self.read_line(self.prompt())
+                    line = self.read(self.prompt())
                 except KeyboardInterrupt:
                     continue
                 except EOFError:
@@ -103,6 +107,31 @@ class Shell:
             if self.project is not None:
                 self.project.close()
                 self.project = None
+
+    def show(self, text: str) -> None:
+        """Show a text, with an empty line after a prompt line.
+
+        Args:
+            text: Text to show.
+        """
+        if self.last == "prompt":
+            self.write("")
+        self.write(text)
+        self.last = "output"
+
+    def read(self, prompt: str) -> str:
+        """Read one line with a prompt, with an empty line after an output.
+
+        Args:
+            prompt: Prompt to show before the input.
+
+        Returns:
+            The line that the user typed.
+        """
+        if self.last == "output":
+            self.write("")
+        self.last = "prompt"
+        return self.read_line(prompt)
 
     def prompt(self) -> str:
         """Return the prompt of the current level."""
@@ -128,7 +157,7 @@ class Shell:
                 if self.project is None:
                     self.select_project(line)
                 else:
-                    self.write("Commands start with '/'. Type /help to see them.")
+                    self.show("Commands start with '/'. Type /help to see them.")
                 return
             try:
                 words = shlex.split(line)
@@ -151,10 +180,10 @@ class Shell:
                 raise UsageError(f"Unknown command /{name} here. Known commands: {known}")
             settings = self.settings()
             store = self.project.store if self.project else None
-            context = Context(settings, self.project, self.llm_factory(settings, store), self.write)
+            context = Context(settings, self.project, self.llm_factory(settings, store), self.show)
             handler(context, args)
         except PaperWorldError as error:
-            self.write(f"Error: {error}")
+            self.show(f"Error: {error}")
 
     def select_project(self, text: str) -> None:
         """Open a project by name or number, or make a new project.
@@ -176,19 +205,19 @@ class Shell:
         if projects.project_exists(projects_dir, name):
             project = projects.open_project(projects_dir, name)
         else:
-            answer = self.read_line(f'Create project "{name}"? [y/N] ').strip().lower()
+            answer = self.read(f'Create project "{name}"? [y/N] ').strip().lower()
             if answer not in ("y", "yes"):
                 return
             project = projects.create_project(projects_dir, name)
         self.project = project
-        self.write(f"Opened project {name}. Type /help to see the commands, /exit to go back.")
+        self.show(f"Opened project {name}. Type /help to see the commands, /exit to go back.")
 
     def exit_level(self) -> None:
         """Go back one level, or stop the shell."""
         if self.project is not None:
             self.project.close()
             self.project = None
-            self.write("Back at the project selection.")
+            self.show("Back at the project selection.")
         else:
             self.running = False
 
@@ -196,9 +225,9 @@ class Shell:
         """Show the numbered list of projects."""
         names = projects.list_projects(self.settings().projects_dir())
         if not names:
-            self.write("No projects yet. Type a name to create a project.")
+            self.show("No projects yet. Type a name to create a project.")
             return
-        self.write("\n".join(f"{index}. {name}" for index, name in enumerate(names, start=1)))
+        self.show("\n".join(f"{index}. {name}" for index, name in enumerate(names, start=1)))
 
     def show_help(self) -> None:
         """Show the commands of the current level."""
@@ -213,4 +242,4 @@ class Shell:
         lines.append("/clear                clear the screen")
         lines.append("/help                 show this help")
         lines.extend(commands.USAGE[name] for name in table)
-        self.write("\n".join(lines))
+        self.show("\n".join(lines))

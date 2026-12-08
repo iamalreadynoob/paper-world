@@ -218,3 +218,35 @@ def test_banner_at_start(global_store):
     lines: list[str] = []
     Shell(global_store, read_line=lambda p: "/exit", write=lines.append, banner="").run()
     assert "Version" not in "\n".join(lines)
+
+
+def test_empty_lines_between_commands_and_output(global_store):
+    feed = iter(["/list", "", "/clear", "/exit"])
+    out: list[str] = []
+
+    def read_line(prompt: str) -> str:
+        line = next(feed)
+        out.append(prompt + line)
+        return line
+
+    Shell(
+        global_store,
+        read_line=read_line,
+        write=out.append,
+        llm_factory=lambda settings, store: FakeLLM(),
+        clear_screen=lambda: None,
+        banner="HEADER",
+    ).run()
+    assert out == [
+        "HEADER",
+        "",
+        "paperworld: type a project name to open or create it, /list, or /help.",
+        "",
+        "paperworld> /list",
+        "",
+        "No projects yet. Type a name to create a project.",
+        "",
+        "paperworld> ",
+        "paperworld> /clear",
+        "paperworld> /exit",
+    ]

@@ -4,6 +4,7 @@ Read the user commands and run them, at the selection level or at the project le
 
 - At the selection level, a text that is not a command opens the project with that name or number.
 - At the project level, `/exit` goes back to the selection level. At the selection level, `/exit` stops the shell.
+- An empty line separates the output from the prompt lines, so each command and its output are easy to read.
 
 ## Module
 
@@ -60,6 +61,7 @@ Run the command loop at two levels.
 | `banner` | str | Header that the shell shows when it starts | - |
 | `project` | Project \| None | Open project, or None at the selection level | - |
 | `running` | bool | False when the shell must stop | - |
+| `last` | str | Kind of the last line on the screen: `"output"`, `"prompt"`, or `""` before the first line | - |
 
 **Methods**
 
@@ -67,6 +69,8 @@ Run the command loop at two levels.
 | --- | --- | --- | --- |
 | `__init__` | public | None | Keep the parts and start at the selection level |
 | `run` | public | None | Read and run commands until the shell stops |
+| `show` | public | None | Show a text, with an empty line after a prompt line |
+| `read` | public | str | Read one line with a prompt, with an empty line after an output |
 | `prompt` | public | str | Return the prompt of the current level |
 | `settings` | public | Settings | Return the settings of the current level |
 | `handle` | public | None | Run one line of user input |
@@ -92,7 +96,7 @@ Run the command loop at two levels.
 
 1. Set the arguments as attributes. Use the defaults for the arguments that are None.
 2. If `banner` is None, set `self.banner` from `paperworld.banner.render_banner`. Use colors when `paperworld.banner.use_color` is true.
-3. Set `self.project` to None and `self.running` to true.
+3. Set `self.project` to None, `self.running` to true and `self.last` to `""`.
 
 ### `run`
 
@@ -102,14 +106,42 @@ None.
 
 #### Instructions
 
-1. If `self.banner` is not empty, show `self.banner`.
-2. Show a welcome line and the hint `/help`.
+1. If `self.banner` is not empty, show `self.banner` with `Shell.show`, then write an empty line with `self.write`.
+2. Show a welcome line and the hint `/help` with `Shell.show`.
 3. While `self.running` is true:
-   1. Read one line with `self.read_line` and `Shell.prompt`.
+   1. Read one line with `Shell.read` and `Shell.prompt`.
    2. If the user pushes Ctrl-C, go to the next line.
    3. If the input ends (Ctrl-D), stop the shell.
    4. Run the line with `Shell.handle`.
 4. Close the open project.
+
+### `show`
+
+#### Arguments
+
+| Name | Type | Description | Value |
+| --- | --- | --- | --- |
+| `text` | str | Text to show | - |
+
+#### Instructions
+
+1. If `self.last` is `"prompt"`, write an empty line with `self.write`.
+2. Write `text` with `self.write`.
+3. Set `self.last` to `"output"`.
+
+### `read`
+
+#### Arguments
+
+| Name | Type | Description | Value |
+| --- | --- | --- | --- |
+| `prompt` | str | Prompt to show before the input | - |
+
+#### Instructions
+
+1. If `self.last` is `"output"`, write an empty line with `self.write`.
+2. Set `self.last` to `"prompt"`.
+3. Return one line from `self.read_line` with `prompt`.
 
 ### `prompt`
 
@@ -145,13 +177,13 @@ None.
 1. Remove the spaces at the start and at the end of `line`. If the line is empty, stop.
 2. If the line does not start with `/`:
    1. At the selection level, open the project with `Shell.select_project`.
-   2. At the project level, tell the user that commands start with `/`.
+   2. At the project level, tell the user with `Shell.show` that commands start with `/`.
    3. Stop.
 3. Split the line into words with shell quote rules. The first word without `/` is the command name.
 4. If the name is `exit`, `list`, `help` or `clear`, run `Shell.exit_level`, `Shell.show_projects`, `Shell.show_help` or `self.clear_screen`, and stop.
 5. Select the command table of the current level from `paperworld.commands`.
-6. Run the command with @DISPATCH(name, command table), with a new `Context` and the other words.
-7. If a `PaperWorldError` occurs, show `Error:` and the message. Do not stop the shell.
+6. Run the command with @DISPATCH(name, command table), with a new `Context` and the other words. The `Context` shows its output with `Shell.show`.
+7. If a `PaperWorldError` occurs, show `Error:` and the message with `Shell.show`. Do not stop the shell.
 
 ### `select_project`
 
@@ -167,7 +199,7 @@ None.
 2. If `text` is a number, use the project name at that position of `paperworld.projects.list_projects`. If the number is not in the list, raise `UsageError`.
 3. If the project exists, open the project with `paperworld.projects.open_project`.
 4. Otherwise:
-   1. Ask the user `Create project "<name>"? [y/N]`.
+   1. Ask the user `Create project "<name>"? [y/N]` with `Shell.read`.
    2. If the answer is not `y` or `yes`, stop.
    3. Make and open the project with `paperworld.projects.create_project`.
 5. Set `self.project` to the project, and show the name of the open project.

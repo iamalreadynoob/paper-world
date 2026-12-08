@@ -21,4 +21,5 @@ uses [Semantic Versioning](https://semver.org/).
 - `/clear` clears the screen, at both levels of the shell.
 - `/open` opens the folder of the open project in the file manager of your system.
 - A start header: a pixel art purple document with an orbital ring, next to the title `PAPER WORLD` in pixel letters, with the version, the author and the release date below them. Set `NO_COLOR` to show it without colors.
+- An empty line separates the header, each command and its output, so the shell is easier to read.
 - Pre-commit hooks in `.pre-commit-config.yaml`: ruff (lint and format), mypy, semgrep and gitleaks. Ruff and mypy settings are in `pyproject.toml`, and the tools are in the `dev` extra.
