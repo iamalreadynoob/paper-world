@@ -26,7 +26,7 @@ The slash commands of the shell.
 
 Give the command tables of the selection level and of the project level.
 
-- The shell itself runs `/list`, `/exit` and `/help`.
+- The shell itself runs `/list`, `/exit`, `/clear` and `/help`.
 
 ### `documents.py`
 

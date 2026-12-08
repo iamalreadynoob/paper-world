@@ -21,6 +21,7 @@ from paperworld.store import Store
 
 SELECTION_PROMPT: str = "paperworld> "
 PROJECT_PROMPT: str = "paperworld:{name}> "
+CLEAR_SCREEN: str = "\x1b[H\x1b[2J"
 
 
 def default_reader() -> Callable[[str], str]:
@@ -37,6 +38,17 @@ def default_reader() -> Callable[[str], str]:
     return input
 
 
+def clear_terminal() -> None:
+    """Clear the visible screen of the terminal.
+
+    Does nothing when the standard output is not a terminal.
+    """
+    if not sys.stdout.isatty():
+        return
+    sys.stdout.write(CLEAR_SCREEN)
+    sys.stdout.flush()
+
+
 class Shell:
     """Run the command loop at two levels.
 
@@ -47,6 +59,7 @@ class Shell:
         write: Function that shows a text.
         llm_factory: Function that makes the model client from the settings
             and the project store. None uses ``LLMClient``.
+        clear_screen: Function that clears the screen.
     """
 
     def __init__(
@@ -55,11 +68,13 @@ class Shell:
         read_line: Callable[[str], str] | None = None,
         write: Callable[[str], None] = print,
         llm_factory: Callable[[Settings, Store | None], Any] | None = None,
+        clear_screen: Callable[[], None] = clear_terminal,
     ) -> None:
         self.global_store = global_store
         self.read_line = read_line or default_reader()
         self.write = write
         self.llm_factory = llm_factory or LLMClient
+        self.clear_screen = clear_screen
         self.project: projects.Project | None = None
         self.running = True
 
@@ -111,15 +126,19 @@ class Shell:
             except ValueError as error:
                 raise UsageError(f"Cannot read the command: {error}") from error
             name, args = words[0][1:], words[1:]
-            if name in ("exit", "list", "help"):
-                {"exit": self.exit_level, "list": self.show_projects, "help": self.show_help}[
-                    name
-                ]()
+            builtins: dict[str, Callable[[], None]] = {
+                "exit": self.exit_level,
+                "list": self.show_projects,
+                "help": self.show_help,
+                "clear": self.clear_screen,
+            }
+            if name in builtins:
+                builtins[name]()
                 return
             table = commands.PROJECT_COMMANDS if self.project else commands.SELECTION_COMMANDS
             handler = table.get(name)
             if handler is None:
-                known = ", ".join(f"/{key}" for key in ["list", "exit", "help", *table])
+                known = ", ".join(f"/{key}" for key in [*builtins, *table])
                 raise UsageError(f"Unknown command /{name} here. Known commands: {known}")
             settings = self.settings()
             store = self.project.store if self.project else None
@@ -182,6 +201,7 @@ class Shell:
             lines.append("<name> | <number>     open or create a project")
             lines.append("/exit                 stop paperworld")
             table = commands.SELECTION_COMMANDS
+        lines.append("/clear                clear the screen")
         lines.append("/help                 show this help")
         lines.extend(commands.USAGE[name] for name in table)
         self.write("\n".join(lines))

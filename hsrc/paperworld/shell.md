@@ -13,12 +13,14 @@ Read the user commands and run them, at the selection level or at the project le
 | --- | --- | --- | --- |
 | `SELECTION_PROMPT` | str | Prompt at the selection level | `"paperworld> "` |
 | `PROJECT_PROMPT` | str | Prompt at the project level, with the project name | `"paperworld:{name}> "` |
+| `CLEAR_SCREEN` | str | Terminal control text that clears the visible screen and moves the cursor to the top left | `"\x1b[H\x1b[2J"` |
 
 **Methods**
 
 | Name | Scope | Returns | Description |
 | --- | --- | --- | --- |
 | `default_reader` | public | Callable[[str], str] | Return the function that reads one line from the user |
+| `clear_terminal` | public | None | Clear the visible screen of the terminal |
 
 ### `default_reader`
 
@@ -30,6 +32,17 @@ None.
 
 1. If the input is a terminal, return the `prompt` method of a `prompt_toolkit.PromptSession` with a history in memory.
 2. Otherwise return `input`.
+
+### `clear_terminal`
+
+#### Arguments
+
+None.
+
+#### Instructions
+
+1. If the standard output is not a terminal, stop.
+2. Write `CLEAR_SCREEN` to the standard output, and flush the standard output.
 
 ## class `Shell`
 
@@ -43,6 +56,7 @@ Run the command loop at two levels.
 | `read_line` | Callable[[str], str] | Function that reads one line, with a prompt | - |
 | `write` | Callable[[str], None] | Function that shows a text | - |
 | `llm_factory` | Callable[[Settings, Store \| None], Any] | Function that makes the model client | - |
+| `clear_screen` | Callable[[], None] | Function that clears the screen | - |
 | `project` | Project \| None | Open project, or None at the selection level | - |
 | `running` | bool | False when the shell must stop | - |
 
@@ -70,6 +84,7 @@ Run the command loop at two levels.
 | `read_line` | Callable[[str], str] \| None | Line reader; None uses `default_reader` | `None` |
 | `write` | Callable[[str], None] | Output function | `print` |
 | `llm_factory` | Callable[[Settings, Store \| None], Any] \| None | Model client factory; None uses `paperworld.llm.LLMClient` | `None` |
+| `clear_screen` | Callable[[], None] | Function that clears the screen | `clear_terminal` |
 
 #### Instructions
 
@@ -129,7 +144,7 @@ None.
    2. At the project level, tell the user that commands start with `/`.
    3. Stop.
 3. Split the line into words with shell quote rules. The first word without `/` is the command name.
-4. If the name is `exit`, `list` or `help`, run `Shell.exit_level`, `Shell.show_projects` or `Shell.show_help`, and stop.
+4. If the name is `exit`, `list`, `help` or `clear`, run `Shell.exit_level`, `Shell.show_projects`, `Shell.show_help` or `self.clear_screen`, and stop.
 5. Select the command table of the current level from `paperworld.commands`.
 6. Run the command with @DISPATCH(name, command table), with a new `Context` and the other words.
 7. If a `PaperWorldError` occurs, show `Error:` and the message. Do not stop the shell.
@@ -186,5 +201,5 @@ None.
 
 #### Instructions
 
-1. Show `/list`, `/exit` and `/help` with their use at the current level.
+1. Show `/list`, `/exit`, `/clear` and `/help` with their use at the current level.
 2. Show the usage line of each command in the command table of the current level, from `paperworld.commands.USAGE`.

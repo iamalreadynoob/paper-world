@@ -8,6 +8,8 @@
 
 default_install_hook_types: [pre-commit]
 default_stages: [pre-commit, manual]
+# .claude/ holds vendored plugin code: do not lint or reformat it.
+exclude: ^\.claude/
 
 repos:
   # Lint and format Python. Settings are in pyproject.toml under [tool.ruff].

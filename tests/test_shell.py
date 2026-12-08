@@ -177,3 +177,21 @@ def test_decline_project_creation(global_store, tmp_path):
     _, out = run_session(global_store, ["newone", "n", "/list", "/exit"], FakeLLM())
     assert "No projects yet" in out
     assert not (tmp_path / "projects" / "newone").exists()
+
+
+def test_clear_screen_at_both_levels(global_store):
+    cleared = []
+    lines = ["/clear", "p1", "y", "/clear", "/help", "/exit", "/exit"]
+    answers = iter(lines)
+    out: list[str] = []
+    shell = Shell(
+        global_store,
+        read_line=lambda prompt: next(answers),
+        write=out.append,
+        llm_factory=lambda settings, store: FakeLLM(),
+        clear_screen=lambda: cleared.append(True),
+    )
+    shell.run()
+    assert len(cleared) == 2
+    assert shell.project is None
+    assert "/clear" in "\n".join(out)

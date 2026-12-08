@@ -14,6 +14,7 @@ Prompt: `paperworld>`
 | `/set <key> <value>` | Change a global setting. |
 | `/unset <key>` | Remove a global setting. |
 | `/config` | Show all settings, their values and where each value comes from. |
+| `/clear` | Clear the screen. |
 | `/help` | Show the commands of this level. |
 | `/exit` | Stop paperworld. |
 
@@ -38,6 +39,7 @@ Prompt: `paperworld:<name>>`
 | `/unset <key> [--global]` | Remove a project setting, or a global one with `--global`. |
 | `/config` | Show all settings. |
 | `/list` | Show the projects. |
+| `/clear` | Clear the screen. The project stays open. |
 | `/help` | Show the commands of this level. |
 | `/exit` | Close the project and go back to the selection level. |
 
@@ -62,3 +64,5 @@ The five documents accept the same two requests:
   facts unchanged. The old version is not kept.
 - A new document is made only when none exists. To replace one, use `edit` or
   `clear`.
+- The `/clear` command is a different thing: it clears only the screen, and
+  changes no document.
