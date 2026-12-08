@@ -4,4 +4,8 @@
 
 These pages come from the docstrings in `src/`.
 
-No public modules yet.
+```{toctree}
+:maxdepth: 1
+
+paperworld/index
+```

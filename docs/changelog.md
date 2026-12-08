@@ -5,3 +5,17 @@ All notable changes to this project are in this file. The format follows
 uses [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
+
+### Added
+
+- Interactive shell `paperworld` with two levels: project selection (`/list`, open or create a project by name, `/exit` to quit) and an open project (`/exit` to go back).
+- `/idea` writes `IDEA.md` from your project description, with evaluation criteria.
+- `/query` writes `QUERIES.md`: 10 search queries, each also in arXiv syntax.
+- `/search` searches arXiv by query id or text, with `--max`, `--category` and `--since`. `/download` saves the PDF files of the candidates you pick.
+- `/add` adds a paper from a local PDF, an arXiv id or link, a DOI or a URL, with `--kind` to force the kind. `/add <pdf> --to <id>` attaches a PDF file to a paper without one.
+- `/papers` lists the papers with their PDF status, summary and evaluation state, and shows stale documents.
+- `/extract` writes `SUMMARY.md` for each paper, `/evaluate` writes `EVALUATION.md` against the idea, and `/actionable` writes `ACTIONS.md` from the useful papers.
+- `/skill` writes a Claude Code skill with reference files from the project.
+- Each of the five documents has a strict format, is checked when read back, and accepts `edit <request>` and `clear`.
+- Settings with `/set`, `/unset` and `/config`, at global and project level, from environment variables, and with a model for each task. Works with any OpenAI-compatible endpoint. The API key stays in an environment variable.
+- Pre-commit hooks in `.pre-commit-config.yaml`: ruff (lint and format), mypy, semgrep and gitleaks. Ruff and mypy settings are in `pyproject.toml`, and the tools are in the `dev` extra.

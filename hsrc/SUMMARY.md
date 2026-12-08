@@ -2,12 +2,21 @@
 
 ## Description
 
-Hold the Python code of paper-world.
+Hold the Python code of paper-world, an interactive agent that changes a project idea into research knowledge that you can use.
 
-- The folder has no Python files and no subfolders yet.
-- Write the first design with `/hsrc:design`, then make the code with `/hsrc:implement`.
+- The user writes a project idea. The agent makes search queries, finds papers on arXiv and downloads them.
+- The agent summarizes each paper, evaluates the paper against the idea, collects actions, and makes a Claude Code skill.
+- Each result is a Markdown file with a strict format. The user can edit or clear each file with a command.
+- The model is an OpenAI-compatible endpoint. The user sets the endpoint, the key and the models.
 
 ## Architecture
 
 | Object | Kind | Description |
 | --- | --- | --- |
+| `paperworld` | folder | The paperworld package: the shell, the settings, the storage, the model client and the commands. |
+
+### `paperworld`
+
+The paperworld package: the shell, the settings, the storage, the model client and the commands.
+
+- Start the shell with `python -m paperworld` or with the `paperworld` script.

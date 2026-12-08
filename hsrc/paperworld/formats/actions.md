@@ -1,0 +1,128 @@
+# `actions.py`
+
+The format of `ACTIONS.md`.
+
+- The model gives the keys of `SCHEMA`. The code adds the idea `title`.
+- A synthesis item has a `text` and a list of `sources`.
+- An action has an `id`, a `title`, a `priority`, an `effort`, lists of `criteria` and `sources`, a `why`, a `how` and a `comment`.
+- A not-used item has a `paper_id` and a `reason`.
+
+```markdown
+# Actions: <idea title>
+
+## Synthesis
+
+- <finding> [<paper id>, <paper id>]
+
+## Actions
+
+### A1: <title>
+
+- Priority: high
+- Effort: S
+- Criteria: C1, C3
+- Sources: <paper id>, <paper id>
+- Why: <text>
+- How: <text>
+- Comment: <text>
+
+## Conflicts
+
+- <item>
+
+## Not used
+
+- <paper id>: <reason>
+```
+
+## Module
+
+**Arguments**
+
+| Name | Type | Description | Value |
+| --- | --- | --- | --- |
+| `FILE_NAME` | str | File name of the document | `"ACTIONS.md"` |
+| `SECTIONS` | list[str] | `##` sections, in order | `["Synthesis", "Actions", "Conflicts", "Not used"]` |
+| `FIELDS` | list[tuple[str, str]] | Bullet labels of an action and their data keys, in order | `Priority`, `Effort`, `Criteria`, `Sources`, `Why`, `How`, `Comment` |
+| `PRIORITIES` | tuple[str, ...] | Possible priorities | `("high", "medium", "low")` |
+| `EFFORTS` | tuple[str, ...] | Possible efforts | `("S", "M", "L")` |
+| `MAX_SYNTHESIS` | int | Largest number of synthesis items | `10` |
+| `_IDS` | dict | JSON schema of a list of 1 or more paper ids | - |
+| `SCHEMA` | dict | JSON schema of the model answer: `synthesis`, `actions`, `conflicts`, `not_used` | - |
+| `FULL_SCHEMA` | dict | JSON schema of the full data: `title` and the keys of `SCHEMA` | - |
+| `SYNTHESIS_LINE` | re.Pattern | Pattern of a synthesis bullet | `^(.+) \[([^\[\]]+)\]$` |
+| `ACTION_HEADER` | re.Pattern | Pattern of an action header | `^(A\d+): (.+)$` |
+
+**Methods**
+
+| Name | Scope | Returns | Description |
+| --- | --- | --- | --- |
+| `merge` | public | dict | Add the idea title to the model answer |
+| `check` | public | list[str] | Return the errors of action data |
+| `render` | public | str | Write action data as `ACTIONS.md` text |
+| `parse` | public | dict | Read `ACTIONS.md` text into action data |
+
+### `merge`
+
+#### Arguments
+
+| Name | Type | Description | Value |
+| --- | --- | --- | --- |
+| `data` | dict | Model answer | - |
+| `title` | str | Title of the idea | - |
+
+#### Instructions
+
+1. Return the full data with `title` first, in the order of `FULL_SCHEMA`.
+
+### `check`
+
+#### Arguments
+
+| Name | Type | Description | Value |
+| --- | --- | --- | --- |
+| `data` | dict | Full action data | - |
+| `criteria_ids` | list[str] \| None | Criterion ids of `IDEA.md`, or None to skip the check | `None` |
+| `source_ids` | list[str] \| None | Ids of the papers with the verdict `adopt` or `maybe`, or None to skip the check | `None` |
+| `known_ids` | list[str] \| None | Ids of all evaluated papers, or None to skip the check | `None` |
+
+#### Instructions
+
+1. Get the errors from `check_schema` with `FULL_SCHEMA`. If there are errors, return them.
+2. Add an error when the action ids are not `A1`, `A2` and so on, in order.
+3. Add an error for each synthesis text that ends with `]`, because `SYNTHESIS_LINE` cannot read it back.
+4. If `criteria_ids` is not None, add an error for each action criterion that is not in `criteria_ids`.
+5. If `source_ids` is not None, add an error for each synthesis source and action source that is not in `source_ids`.
+6. If `known_ids` is not None, add an error for each not-used paper id that is not in `known_ids`.
+7. Return the errors.
+
+### `render`
+
+#### Arguments
+
+| Name | Type | Description | Value |
+| --- | --- | --- | --- |
+| `data` | dict | Full action data | - |
+
+#### Instructions
+
+1. Write the document with the template above. Write an empty criteria list as `-`.
+2. Return the text.
+
+### `parse`
+
+#### Arguments
+
+| Name | Type | Description | Value |
+| --- | --- | --- | --- |
+| `text` | str | `ACTIONS.md` text | - |
+
+#### Instructions
+
+1. @STRICT_PARSE(`text`, `FILE_NAME`):
+   1. Read the title with `parse_title` and the prefix `Actions: `.
+   2. Read the sections with `expect_sections` and `SECTIONS`.
+   3. Read each `Synthesis` bullet with `SYNTHESIS_LINE`, and its sources with `split_list`.
+   4. Split `Actions` at the `###` headers. Read each header with `ACTION_HEADER`.
+   5. Read the bullets of each action. The labels must be equal to the labels of `FIELDS`, in order.
+   6. Read `Conflicts` as a bullet list, and each `Not used` bullet as `paper id: reason`.
