@@ -21,6 +21,7 @@ The slash commands of the shell.
 | `actionable.py` | file | The `/actionable` command: make, edit or clear `ACTIONS.md`. |
 | `skill.py` | file | The `/skill` command: make a Claude Code skill from the project files. |
 | `settings.py` | file | The `/set`, `/unset` and `/config` commands. |
+| `folder.py` | file | The `/open` command: open the project folder in the file manager of the system. |
 
 ### `__init__.py`
 
@@ -71,3 +72,7 @@ The `/skill` command: make a Claude Code skill from the project files.
 ### `settings.py`
 
 The `/set`, `/unset` and `/config` commands.
+
+### `folder.py`
+
+The `/open` command: open the project folder in the file manager of the system.

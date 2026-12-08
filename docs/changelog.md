@@ -19,4 +19,5 @@ uses [Semantic Versioning](https://semver.org/).
 - Each of the five documents has a strict format, is checked when read back, and accepts `edit <request>` and `clear`.
 - Settings with `/set`, `/unset` and `/config`, at global and project level, from environment variables, and with a model for each task. Works with any OpenAI-compatible endpoint. The API key stays in an environment variable.
 - `/clear` clears the screen, at both levels of the shell.
+- `/open` opens the folder of the open project in the file manager of your system.
 - Pre-commit hooks in `.pre-commit-config.yaml`: ruff (lint and format), mypy, semgrep and gitleaks. Ruff and mypy settings are in `pyproject.toml`, and the tools are in the `dev` extra.

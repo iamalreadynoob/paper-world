@@ -1,7 +1,7 @@
 """The slash commands of the shell.
 
 A command function gets a ``Context`` and the list of command arguments. The
-shell itself runs ``/list``, ``/exit`` and ``/help``.
+shell itself runs ``/list``, ``/exit``, ``/clear`` and ``/help``.
 """
 
 from __future__ import annotations
@@ -12,6 +12,7 @@ from paperworld.commands import (
     actionable,
     evaluate,
     extract,
+    folder,
     idea,
     library,
     query,
@@ -37,6 +38,7 @@ PROJECT_COMMANDS: dict[str, Callable] = {
     "evaluate": evaluate.run,
     "actionable": actionable.run,
     "skill": skill.run,
+    "open": folder.open_command,
 }
 
 USAGE: dict[str, str] = {
@@ -53,4 +55,5 @@ USAGE: dict[str, str] = {
     "evaluate": "/evaluate <ids|all> | <id> edit <request> | <id> clear   EVALUATION.md",
     "actionable": "/actionable | edit <request> | clear      ACTIONS.md",
     "skill": "/skill [<name>]        Claude Code skill in skills/<name>/",
+    "open": "/open                 open the project folder in the file manager",
 }

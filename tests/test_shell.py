@@ -195,3 +195,17 @@ def test_clear_screen_at_both_levels(global_store):
     assert len(cleared) == 2
     assert shell.project is None
     assert "/clear" in "\n".join(out)
+
+
+def test_open_project_folder(global_store, tmp_path, monkeypatch):
+    from paperworld.commands import folder
+
+    opened: list = []
+    monkeypatch.setattr(folder, "open_folder", opened.append)
+    lines = ["/open", "p1", "y", "/open", "/open now", "/help", "/exit", "/exit"]
+    _, out = run_session(global_store, lines, FakeLLM())
+    assert opened == [tmp_path / "projects" / "p1"]
+    assert f"Opened folder {tmp_path / 'projects' / 'p1'}" in out
+    assert "Unknown command /open" in out
+    assert "/open takes no arguments." in out
+    assert "/open                 open the project folder" in out

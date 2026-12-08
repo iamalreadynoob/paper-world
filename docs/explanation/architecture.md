@@ -59,5 +59,5 @@ sections, bullet lists and tables.
 The slash commands. `documents` is the shared engine behind create, edit and
 clear for the five documents. `idea`, `query`, `extract`, `evaluate` and
 `actionable` each produce one kind of document. `library` holds `/search`,
-`/download`, `/add` and `/papers`. `skill` builds the Claude Code skill, and
-`settings` holds `/set`, `/unset` and `/config`.
+`/download`, `/add` and `/papers`. `skill` builds the Claude Code skill,
+`settings` holds `/set`, `/unset` and `/config`, and `folder` holds `/open`.

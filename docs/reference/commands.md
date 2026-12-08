@@ -38,6 +38,7 @@ Prompt: `paperworld:<name>>`
 | `/set <key> <value> [--global]` | Change a project setting, or a global one with `--global`. |
 | `/unset <key> [--global]` | Remove a project setting, or a global one with `--global`. |
 | `/config` | Show all settings. |
+| `/open` | Open the project folder in the file manager of your system. |
 | `/list` | Show the projects. |
 | `/clear` | Clear the screen. The project stays open. |
 | `/help` | Show the commands of this level. |

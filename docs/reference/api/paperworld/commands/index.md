@@ -15,6 +15,7 @@ actionable
 documents
 evaluate
 extract
+folder
 idea
 library
 query
